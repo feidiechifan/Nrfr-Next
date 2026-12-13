@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Nrfr</h1>
-  <p>🌍 免 Root 的 SIM 卡国家码修改工具，让你的网络更自由</p>
+  <p>🌍 SIM 卡国家码修改工具 · Shizuku / Root 双模式</p>
 
   <p>
     <img src="https://img.shields.io/badge/platform-Android-3DDC84?logo=android" alt="Platform">
@@ -30,8 +30,7 @@
    <br>
 </div>
 
-Nrfr 是一款强大的 SIM 卡国家码修改工具，无需 Root 权限即可修改 SIM 卡国家码。本项目完全基于 Android 系统原生 API 实现，不依赖
-Xposed、Magisk 等任何第三方框架，仅通过调用系统级接口实现功能。通过修改国家码，你可以：
+Nrfr 通过 Android 系统的运营商配置接口修改 SIM 卡国家码。默认使用 Shizuku，已 Root 的手机也可以直接使用 su。两种模式共享系统中的配置。通过修改国家码，你可以：
 
 - 🌏 解锁运营商限制，使用更多本地功能
 - 🔓 突破某些区域限制的应用和服务
@@ -82,20 +81,20 @@ Nrfr 通过调用 Android 系统级 API（CarrierConfigLoader）修改系统内�
 - 完全在系统层面工作，不会对 SIM 卡本身进行任何修改或造成损坏
 - 仅改变系统对 SIM 卡信息的读取方式
 - 基于 Android 原生 API 实现，不依赖任何第三方框架（如 Xposed、Magisk 等）
-- 通过 Shizuku 仅提供必要的权限支持
+- Shizuku 模式通过 ShizukuBinderWrapper 调用服务。Root 模式通过 su 启动一次性 app_process，验证 UID 为 0 后直接调用 ICarrierConfigLoader。
 - 所有修改都是可逆的，随时可以还原
 
 ## ✨ 特性
 
 - 🔒 安全可靠
-   - 无需 Root 权限
+   - Shizuku 模式无需 Root 权限
    - 不修改系统文件
    - 不影响系统稳定性
    - 不会对 SIM 卡造成任何影响
 - 🔄 功能完善
    - 支持随时还原修改
    - 支持双卡设备，可分别配置
-   - 一次修改永久生效，重启后保持
+   - 通过 overrideConfig 的 persistent 参数请求系统持久化，实际效果取决于系统实现
 - 🚀 简单易用
    - 一键启动工具
    - 智能检测设备和 SIM 卡状态
@@ -105,14 +104,24 @@ Nrfr 通过调用 Android 系统级 API（CarrierConfigLoader）修改系统内�
 
 ## ⚠️ 注意事项
 
-- 需要安装并启用 Shizuku
+- Shizuku 模式需要安装并启用 Shizuku。Root 模式只需给本应用授予 su 权限。
 - 修改国家码可能会影响运营商服务，请谨慎操作
 - 部分设备可能不支持修改国家码
 - 如需还原设置，请使用应用内的还原功能
 
 ## 🚀 快速开始
 
-下载页面有两个文件，一个是含快速启动工具的压缩包，另一个就只是 APK 安装包。**推荐使用快速启动工具**，请按照以下步骤操作：
+### Root 模式
+
+1. 安装包含双模式功能的 Android APK。在 SukiSU、KernelSU 等管理器中为对应包名开启超级用户权限。
+2. 点击「使用 Root」，或从左上角菜单切换。应用会记住选择。授权失败后可点「重新读取」。
+3. 选中目标 SIM 卡，记下当前国家码和运营商名称。保存后检查「当前配置」。还原设置会清除该订阅的系统覆盖，不会找回上一次自定义值。
+
+Root 模式无需安装 Shizuku 或桌面工具。操作结束后辅助进程退出，应用没有开机重写逻辑。部分系统在还原后仍缓存旧的 SIM 地区和运营商名称，如遇此情况请重启手机。验证持久化时，可在关闭应用后重启，待 SIM 卡加载完成，先核对系统读取的地区，再打开应用检查对应卡槽。
+
+### Shizuku 模式
+
+原有桌面快速启动工具适用于 Shizuku 模式。
 
 1. 准备手机
     - 启用开发者选项（具体的自己查一下）
@@ -141,7 +150,7 @@ Nrfr 通过调用 Android 系统级 API（CarrierConfigLoader）修改系统内�
     - 设置目标国家码
     - 应用修改
 
-修改完成后无需重启设备，设置会立即生效并永久保持。如需还原，请使用应用内的还原功能。
+修改后请等待系统更新配置。如需还原，请使用应用内的还原功能。
 
 ## 📦 构建
 
@@ -165,12 +174,12 @@ wails build
 
 ### Android 应用 (app)
 
-```bash
-# 进入 Android 应用目录
-cd app
+按仓库 CI 配置准备 JDK 21、Gradle 8.9 和 Android SDK 34。项目依赖隐藏 API，需要在独立 SDK 的 platforms/android-34 下使用 [CI 使用的 android.jar](https://github.com/Reginer/aosp-android-jar/tree/main/android-34)。在仓库根目录运行以下命令。
 
-# 使用 Gradle 构建 Debug 版本
-./gradlew assembleDebug
+```bash
+gradle assembleDebug testDebugUnitTest
+# 可选：与原版并装，应用名 Nrfr Root，包名 com.github.nrfr.root
+gradle -PsideBySide assembleDebug
 ```
 
 构建完成后，可以在以下位置找到生成的文件：

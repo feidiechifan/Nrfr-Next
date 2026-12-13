@@ -18,6 +18,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Optional debug install alongside an upstream build signed with a different key.
+    if (providers.gradleProperty("sideBySide").isPresent) {
+        buildTypes.getByName("debug").applicationIdSuffix = ".root"
+        sourceSets.getByName("debug").res.srcDir("src/sideBySide/res")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

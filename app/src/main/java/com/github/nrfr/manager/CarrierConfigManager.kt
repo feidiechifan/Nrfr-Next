@@ -1,122 +1,113 @@
 package com.github.nrfr.manager
 
 import android.content.Context
-import android.os.Build
 import android.os.PersistableBundle
-import android.telephony.CarrierConfigManager
+import android.os.ServiceManager
+import android.telephony.CarrierConfigManager as Keys
 import android.telephony.SubscriptionManager
-import android.telephony.TelephonyFrameworkInitializer
 import android.telephony.TelephonyManager
 import com.android.internal.telephony.ICarrierConfigLoader
 import com.github.nrfr.model.SimCardInfo
+import org.json.JSONArray
+import org.json.JSONObject
 import rikka.shizuku.ShizukuBinderWrapper
 
-object CarrierConfigManager {
-    fun getSimCards(context: Context): List<SimCardInfo> {
-        val simCards = mutableListOf<SimCardInfo>()
-        val subId1 = SubscriptionManager.getSubId(0)
-        val subId2 = SubscriptionManager.getSubId(1)
+enum class PermissionMode { Shizuku, Root }
 
-        if (subId1 != null) {
-            val config1 = getCurrentConfig(subId1[0])
-            simCards.add(SimCardInfo(1, subId1[0], getCarrierNameBySubId(context, subId1[0]), config1))
-        }
-        if (subId2 != null) {
-            val config2 = getCurrentConfig(subId2[0])
-            simCards.add(SimCardInfo(2, subId2[0], getCarrierNameBySubId(context, subId2[0]), config2))
-        }
-
-        return simCards
-    }
-
-    private fun getCurrentConfig(subId: Int): Map<String, String> {
-        try {
-            val carrierConfigLoader = ICarrierConfigLoader.Stub.asInterface(
-                ShizukuBinderWrapper(
-                    TelephonyFrameworkInitializer
-                        .getTelephonyServiceManager()
-                        .carrierConfigServiceRegisterer
-                        .get()
-                )
-            )
-            val config = carrierConfigLoader.getConfigForSubId(subId, "com.github.nrfr") ?: return emptyMap()
-
-            val result = mutableMapOf<String, String>()
-
-            // 获取国家码配置
-            config.getString(CarrierConfigManager.KEY_SIM_COUNTRY_ISO_OVERRIDE_STRING)?.let {
-                result["国家码"] = it
-            }
-
-            // 获取运营商名称配置
-            if (config.getBoolean(CarrierConfigManager.KEY_CARRIER_NAME_OVERRIDE_BOOL, false)) {
-                config.getString(CarrierConfigManager.KEY_CARRIER_NAME_STRING)?.let {
-                    result["运营商名称"] = it
-                }
-            }
-
-            return result
-        } catch (e: Exception) {
-            return emptyMap()
+class CarrierConfigManager(private val context: Context, private val mode: PermissionMode) {
+    private fun execute(request: JSONObject): JSONObject {
+        request.put("package", context.packageName)
+        return when (mode) {
+            PermissionMode.Root -> RootClient.execute(context.applicationInfo.sourceDir, request)
+            PermissionMode.Shizuku -> CarrierOperations.execute(request, ::ShizukuBinderWrapper)
         }
     }
 
-    private fun getCarrierNameBySubId(context: Context, subId: Int): String {
-        val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            ?: return ""
-
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // Android 10 及以上使用新 API
-                telephonyManager.getNetworkOperatorName(subId)
-            } else {
-                // Android 8-9 使用反射获取运营商名称
-                val createForSubscriptionId = TelephonyManager::class.java.getMethod(
-                    "createForSubscriptionId",
-                    Int::class.javaPrimitiveType
-                )
-                val subTelephonyManager = createForSubscriptionId.invoke(telephonyManager, subId) as TelephonyManager
-                subTelephonyManager.networkOperatorName
+    fun getSimCards(): List<SimCardInfo> {
+        val subscriptions = (0..1).mapNotNull { slot ->
+            SubscriptionManager.getSubId(slot)?.firstOrNull()?.takeIf {
+                SubscriptionManager.isValidSubscriptionId(it)
+            }?.let { slot + 1 to it }
+        }
+        val configs = execute(JSONObject().put("read", JSONArray(subscriptions.map { it.second })))
+        val phone = context.getSystemService(TelephonyManager::class.java)
+        return subscriptions.map { (slot, id) ->
+            val name = try {
+                phone?.createForSubscriptionId(id)?.networkOperatorName.orEmpty()
+            } catch (_: SecurityException) {
+                phone?.networkOperatorName.orEmpty()
             }
-        } catch (e: Exception) {
-            // 如果获取失败，回退到默认的 TelephonyManager
-            telephonyManager.networkOperatorName
+            val config = configs.getJSONObject(id.toString())
+            SimCardInfo(slot, id, name, config.keys().asSequence().associateWith { config.getString(it) })
         }
     }
 
-    fun setCarrierConfig(subId: Int, countryCode: String?, carrierName: String? = null) {
-        val bundle = PersistableBundle()
-
-        // 设置国家码
-        if (!countryCode.isNullOrEmpty() && countryCode.length == 2) {
-            bundle.putString(
-                CarrierConfigManager.KEY_SIM_COUNTRY_ISO_OVERRIDE_STRING,
-                countryCode.lowercase()
-            )
-        }
-
-        // 设置运营商名称
-        if (!carrierName.isNullOrEmpty()) {
-            bundle.putBoolean(CarrierConfigManager.KEY_CARRIER_NAME_OVERRIDE_BOOL, true)
-            bundle.putString(CarrierConfigManager.KEY_CARRIER_NAME_STRING, carrierName)
-        }
-
-        overrideCarrierConfig(subId, bundle)
+    fun setCarrierConfig(subId: Int, countryCode: String?, carrierName: String?) {
+        execute(JSONObject().put("set", subId).put("country", countryCode).put("carrier", carrierName))
     }
 
     fun resetCarrierConfig(subId: Int) {
-        overrideCarrierConfig(subId, null)
+        execute(JSONObject().put("reset", subId))
     }
+}
 
-    private fun overrideCarrierConfig(subId: Int, bundle: PersistableBundle?) {
-        val carrierConfigLoader = ICarrierConfigLoader.Stub.asInterface(
-            ShizukuBinderWrapper(
-                TelephonyFrameworkInitializer
-                    .getTelephonyServiceManager()
-                    .carrierConfigServiceRegisterer
-                    .get()
-            )
-        )
-        carrierConfigLoader.overrideConfig(subId, bundle, true)
+// Both processes use the platform AIDL stub. Only Shizuku wraps the service binder.
+internal object CarrierOperations {
+    fun execute(request: JSONObject, wrap: (android.os.IBinder) -> android.os.IBinder): JSONObject {
+        val binder = checkNotNull(ServiceManager.getService(Context.CARRIER_CONFIG_SERVICE)) {
+            "系统运营商配置服务不可用"
+        }
+        val loader = ICarrierConfigLoader.Stub.asInterface(wrap(binder))
+        val result = JSONObject()
+        when {
+            request.has("read") -> {
+                val ids = request.getJSONArray("read")
+                for (i in 0 until ids.length()) {
+                    val id = ids.getInt(i)
+                    val config = checkNotNull(loader.getConfigForSubId(id, request.getString("package"))) {
+                        "无法读取订阅 $id 的配置"
+                    }
+                    val values = JSONObject()
+                    config.getString(Keys.KEY_SIM_COUNTRY_ISO_OVERRIDE_STRING)
+                        ?.takeIf { it.isNotEmpty() }?.let { values.put("国家码", it) }
+                    if (config.getBoolean(Keys.KEY_CARRIER_NAME_OVERRIDE_BOOL, false)) {
+                        values.put("运营商名称", config.getString(Keys.KEY_CARRIER_NAME_STRING))
+                    }
+                    result.put(id.toString(), values)
+                }
+            }
+            request.has("set") -> {
+                val country = request.optString("country")
+                val carrier = request.optString("carrier")
+                require(country.length == 2 || carrier.isNotEmpty()) { "请填写国家码或运营商名称" }
+                val bundle = PersistableBundle()
+                if (country.length == 2) {
+                    bundle.putString(Keys.KEY_SIM_COUNTRY_ISO_OVERRIDE_STRING, country.lowercase())
+                }
+                if (carrier.isNotEmpty()) {
+                    bundle.putBoolean(Keys.KEY_CARRIER_NAME_OVERRIDE_BOOL, true)
+                    bundle.putString(Keys.KEY_CARRIER_NAME_STRING, carrier)
+                }
+                loader.overrideConfig(request.getInt("set"), bundle, true)
+            }
+            request.has("reset") -> {
+                val id = request.getInt("reset")
+                loader.overrideConfig(id, null, true)
+                // ColorOS 15 can reload the old disk cache after a null reset.
+                // Empty bundles are skipped by the cache writer. Persist a marker
+                // with no telephony keys, then clear it from the live config.
+                if (android.os.Build.VERSION.SDK_INT == 35 &&
+                    android.os.Build.MANUFACTURER.equals("OnePlus", ignoreCase = true)
+                ) {
+                    val marker = PersistableBundle().apply {
+                        putBoolean("com.github.nrfr.reset", true)
+                    }
+                    loader.overrideConfig(id, marker, true)
+                    loader.overrideConfig(id, null, true)
+                }
+            }
+            else -> error("未知操作")
+        }
+        return result
     }
 }

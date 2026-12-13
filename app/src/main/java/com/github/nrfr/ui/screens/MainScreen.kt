@@ -1,6 +1,10 @@
 package com.github.nrfr.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.github.nrfr.manager.PermissionMode
+import kotlinx.coroutines.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,7 +28,7 @@ import com.github.nrfr.model.SimCardInfo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(onShowAbout: () -> Unit) {
+fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, onShowAbout: () -> Unit) {
     val context = LocalContext.current
     var selectedSimCard by remember { mutableStateOf<SimCardInfo?>(null) }
     var selectedCountryCode by remember { mutableStateOf("") }
@@ -35,22 +39,63 @@ fun MainScreen(onShowAbout: () -> Unit) {
     var isSimCardMenuExpanded by remember { mutableStateOf(false) }
     var isCountryCodeMenuExpanded by remember { mutableStateOf(false) }
     var isCarrierMenuExpanded by remember { mutableStateOf(false) }
-    var refreshTrigger by remember { mutableStateOf(0) }
+    val manager = remember(context, mode) { CarrierConfigManager(context.applicationContext, mode) }
+    val scope = rememberCoroutineScope()
+    var simCards by remember { mutableStateOf(emptyList<SimCardInfo>()) }
+    var busy by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
 
-    // 获取实际的 SIM 卡信息
-    val simCards = remember(context, refreshTrigger) { CarrierConfigManager.getSimCards(context) }
-
-    // 当 simCards 更新时，更新选中的 SIM 卡信息
-    LaunchedEffect(simCards, selectedSimCard) {
-        if (selectedSimCard != null) {
-            selectedSimCard = simCards.find { it.slot == selectedSimCard?.slot }
+    fun refresh(reset: Boolean = false, change: (() -> Unit)? = null) {
+        if (busy) return
+        busy = true
+        failure = null
+        scope.launch {
+            try {
+                if (change != null) {
+                    withContext(Dispatchers.IO) { change() }
+                    // The phone process applies overrides asynchronously.
+                    delay(800)
+                }
+                simCards = withContext(Dispatchers.IO) { manager.getSimCards() }
+                selectedSimCard = simCards.find { it.subId == selectedSimCard?.subId }
+                if (change != null) {
+                    val message = if (reset) {
+                        "已提交还原。若系统仍显示旧地区，请重启手机后核对。"
+                    } else "已提交，请核对当前配置"
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (e !is Exception && e !is LinkageError) throw e
+                failure = e.message ?: e.javaClass.simpleName
+            } finally {
+                busy = false
+            }
         }
     }
+    LaunchedEffect(manager) { refresh() }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             CenterAlignedTopAppBar(
+                navigationIcon = {
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton(enabled = !busy, onClick = { expanded = true }) {
+                            Text("${mode.name} ▾")
+                        }
+                        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                            PermissionMode.entries.forEach { option ->
+                                DropdownMenuItem(text = { Text(option.name) }, onClick = {
+                                    expanded = false
+                                    if (mode != option) onMode(option)
+                                })
+                            }
+                        }
+                    }
+                },
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -67,7 +112,7 @@ fun MainScreen(onShowAbout: () -> Unit) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = onShowAbout) {
+                    IconButton(enabled = !busy, onClick = onShowAbout) {
                         Icon(Icons.Default.Info, contentDescription = "关于")
                     }
                 }
@@ -78,10 +123,21 @@ fun MainScreen(onShowAbout: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (busy) {
+                LinearProgressIndicator()
+                Text("正在访问运营商配置…")
+                return@Column
+            }
+            if (failure != null || simCards.isEmpty()) {
+                Text(failure ?: "未检测到有效 SIM 卡")
+                Button(onClick = { refresh() }) { Text("重新读取") }
+                return@Column
+            }
             // SIM卡选择
             SimCardSelector(
                 simCards = simCards,
@@ -155,40 +211,19 @@ fun MainScreen(onShowAbout: () -> Unit) {
                 customCountryCode = customCountryCode,
                 selectedCarrier = selectedCarrier,
                 customCarrierName = customCarrierName,
-                onReset = {
-                    try {
-                        CarrierConfigManager.resetCarrierConfig(it.subId)
-                        Toast.makeText(context, "设置已还原", Toast.LENGTH_SHORT).show()
-                        refreshTrigger += 1
-                        selectedCountryCode = ""
-                        selectedCarrier = null
-                        customCarrierName = ""
-                    } catch (e: Exception) {
-                        Toast.makeText(context, "还原失败: ${e.message}", Toast.LENGTH_SHORT).show()
-                    }
+                onReset = { card ->
+                    refresh(reset = true) { manager.resetCarrierConfig(card.subId) }
+                    selectedCountryCode = ""
+                    customCountryCode = ""
+                    selectedCarrier = null
+                    customCarrierName = ""
                 },
-                onSave = { simCard ->
-                    try {
-                        val carrierName = if (selectedCarrier?.name == "自定义") {
-                            customCarrierName.takeIf { it.isNotEmpty() }
-                        } else {
-                            selectedCarrier?.displayName
-                        }
-                        val countryCode = if (isCustomCountryCode) {
-                            customCountryCode.takeIf { it.length == 2 }
-                        } else {
-                            selectedCountryCode
-                        }
-                        CarrierConfigManager.setCarrierConfig(
-                            simCard.subId,
-                            countryCode,
-                            carrierName
-                        )
-                        Toast.makeText(context, "设置已保存", Toast.LENGTH_SHORT).show()
-                        refreshTrigger += 1
-                    } catch (e: Exception) {
-                        Toast.makeText(context, "保存失败: ${e.message}", Toast.LENGTH_SHORT).show()
-                    }
+                onSave = { card ->
+                    val carrier = if (selectedCarrier?.name == "自定义") {
+                        customCarrierName.takeIf { it.isNotEmpty() }
+                    } else selectedCarrier?.displayName
+                    val country = selectedCountryCode.takeIf { it.length == 2 }
+                    refresh { manager.setCarrierConfig(card.subId, country, carrier) }
                 }
             )
         }
