@@ -39,16 +39,19 @@ enum class Accent(val label: Int, val light: Color, val dark: Color) {
     Graphite(R.string.graphite, Color(0xFF464F5F), Color(0xFFBDC8DA))
 }
 
-data class Appearance(val display: Display, val accent: Accent, val dynamic: Boolean, val badge: Int) {
+data class Appearance(val display: Display, val accent: Accent, val dynamic: Boolean, val badge: Int,
+                      val geometry: Boolean, val pastel: Boolean) {
     fun save(prefs: SharedPreferences) {
         prefs.edit().putString("display", display.name).putString("accent", accent.name)
+            .putBoolean("geometry", geometry).putBoolean("pastel", pastel)
             .putInt("badge", badge).putBoolean("dynamic", dynamic).apply()
     }
     companion object {
         fun load(prefs: SharedPreferences) = Appearance(
             Display.entries.find { it.name == prefs.getString("display", null) } ?: Display.System,
             Accent.entries.find { it.name == prefs.getString("accent", null) } ?: Accent.Teal,
-            Build.VERSION.SDK_INT >= 31 && prefs.getBoolean("dynamic", false), prefs.getInt("badge", 0)
+            Build.VERSION.SDK_INT >= 31 && prefs.getBoolean("dynamic", false), prefs.getInt("badge", 0),
+            prefs.getBoolean("geometry", false), prefs.getBoolean("pastel", false)
         )
     }
 }

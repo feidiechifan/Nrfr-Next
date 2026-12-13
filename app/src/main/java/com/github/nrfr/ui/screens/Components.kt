@@ -29,7 +29,7 @@ internal val miui @Composable get() = LocalMiuix.current
 
 @Composable
 internal fun Page(
-    title: String, back: (() -> Unit)? = null, settings: (() -> Unit)? = null,
+    title: String, home: Boolean = false, back: (() -> Unit)? = null, settings: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     footer: (@Composable RowScope.() -> Unit)? = null,
     body: @Composable ColumnScope.() -> Unit
@@ -44,6 +44,7 @@ internal fun Page(
         )
     }
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
+        if (home) HomeArt()
         Column(Modifier.safeDrawingPadding().imePadding().wrapContentWidth().widthIn(max = 680.dp)) {
             // Match the gear's visual inset, including while the settings button is busy.
             val start = if (back == null) gutter + 14.dp else gutter
@@ -75,16 +76,16 @@ internal fun Heading(title: String) {
 }
 
 @Composable
-internal fun Group(content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(home: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (miui) 20.dp else 28.dp))
-        .background(if (miui) colors.surface else Color.Transparent),
+        .background(if (!miui) Color.Transparent else if (home) colors.surface.homeSurface() else colors.surface),
         verticalArrangement = Arrangement.spacedBy(if (miui) 0.dp else 3.dp), content = content)
 }
 
 @Composable
 internal fun Item(
     label: String, value: String = "", selected: Boolean? = null, icon: ImageVector? = null,
-    expanded: Boolean? = null, onClick: (() -> Unit)? = null
+    expanded: Boolean? = null, home: Boolean = false, onClick: (() -> Unit)? = null
 ) {
     val config = LocalConfiguration.current
     val inline = selected == null && miui && config.screenWidthDp / config.fontScale >= 370
@@ -93,7 +94,7 @@ internal fun Item(
         else colors.surfaceVariant, label = "row")
     val ink = if (active && miui) colors.primary else if (active) colors.onPrimaryContainer else colors.onSurface
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (miui) 0.dp else 6.dp))
-        .background(bg)
+        .background(if (!home) bg else if (miui) Color.Transparent else bg.homeSurface())
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
         .then(if (selected != null) Modifier.semantics { this.selected = selected } else Modifier)
         .heightIn(min = if (selected != null) 54.dp else if (miui) 62.dp else 68.dp).padding(horizontal = 18.dp, vertical = 12.dp),

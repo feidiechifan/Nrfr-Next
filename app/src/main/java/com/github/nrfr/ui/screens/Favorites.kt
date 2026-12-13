@@ -54,7 +54,7 @@ internal fun Favorites(store: Profiles, card: SimCardInfo, busy: Boolean,
                         val active = profile.matches(card)
                         Surface(Modifier.weight(1f).then(if (miui) Modifier else Modifier.height(height)),
                             shape = RoundedCornerShape(if (miui) 16.dp else 22.dp),
-                            color = if (active) colors.primaryContainer else colors.surface) {
+                            color = (if (active) colors.primaryContainer else colors.surface).homeSurface()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (miui) {
                                     Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = !busy) {

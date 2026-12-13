@@ -104,4 +104,9 @@
     <string name="second_hint">Select SIM 2, or SIM 1 if unavailable.</string>
     <string name="last_hint">Select the last SIM slot you used.</string>
     <string name="ask_hint">Choose a SIM manually each time.</string>
+    <string name="home_art">Home background</string>
+    <string name="art_line">A · Line art</string>
+    <string name="art_geo">D · Geometric</string>
+    <string name="art_color">B · Illustration</string>
+    <string name="art_pastel">E · Pastel</string>
 </resources>

@@ -168,7 +168,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
 
     if (!visible) return
     val card = simCards.find { it.subId == subId }
-    Page(stringResource(R.string.app_name), settings = if (busy) null else settings, actions = {
+    Page(stringResource(R.string.app_name), home = true, settings = if (busy) null else settings, actions = {
         var expanded by remember { mutableStateOf(false) }
         Box {
             TextButton(onClick = { expanded = true }, enabled = !busy,
@@ -204,7 +204,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
             if (simCards.isEmpty()) return@Page
         }
         if (failure != null || simCards.isEmpty()) {
-            Surface(shape = RoundedCornerShape(if (miui) 20.dp else 28.dp), color = colors.surface) {
+            Surface(shape = RoundedCornerShape(if (miui) 20.dp else 28.dp), color = colors.surface.homeSurface()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Default.Lock, null, tint = colors.primary)
                     Text(mode.name, style = MaterialTheme.typography.titleLarge)
@@ -248,7 +248,8 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                 notice = null
             }
         }
-        Text(stringResource(R.string.hint), Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+        Text(stringResource(R.string.hint), Modifier.background(colors.background.copy(alpha = .48f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 12.dp),
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
@@ -264,7 +265,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
     val status = stringResource(if (card == null) R.string.no_selection else R.string.no_override)
     BoxWithConstraints {
         Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
-            .background(colors.primaryContainer)
+            .background(colors.primaryContainer.homeSurface())
             .clickable(enabled = enabled) { if (expanded) dismiss() else open() }
             .padding(horizontal = if (miui) 15.dp else 20.dp, vertical = if (miui) 14.dp else 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

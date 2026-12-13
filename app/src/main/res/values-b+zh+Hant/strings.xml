@@ -104,4 +104,9 @@
     <string name="second_hint">優先選卡二，無法使用時選卡一</string>
     <string name="last_hint">啟動時選取上次使用的卡槽</string>
     <string name="ask_hint">啟動時不預選，由你手動選卡</string>
+    <string name="home_art">首頁背景</string>
+    <string name="art_line">A 線稿</string>
+    <string name="art_geo">D 幾何線稿</string>
+    <string name="art_color">B 半透明插畫</string>
+    <string name="art_pastel">E 淡彩插畫</string>
 </resources>

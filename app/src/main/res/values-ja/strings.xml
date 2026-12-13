@@ -104,4 +104,9 @@
     <string name="second_hint">SIM 2 が使えない場合は SIM 1 を選択</string>
     <string name="last_hint">前回使用した SIM スロットを選択</string>
     <string name="ask_hint">起動するたびに手動で SIM を選択</string>
+    <string name="home_art">ホーム背景</string>
+    <string name="art_line">A 線画</string>
+    <string name="art_geo">D 幾何学</string>
+    <string name="art_color">B イラスト</string>
+    <string name="art_pastel">E パステル</string>
 </resources>

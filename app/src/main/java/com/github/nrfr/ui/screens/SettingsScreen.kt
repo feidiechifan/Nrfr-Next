@@ -260,6 +260,14 @@ private fun Personal(value: Appearance, update: (Appearance) -> Unit) {
         Options(listOf("SIM", stringResource(R.string.art), stringResource(R.string.plain)), value.badge, 3) {
             update(value.copy(badge = it))
         }
+        Text(stringResource(R.string.home_art), labelPadding)
+        if (miui) {
+            Options(listOf(stringResource(R.string.art_color), stringResource(R.string.art_pastel)),
+                if (value.pastel) 1 else 0, 2) { update(value.copy(pastel = it == 1)) }
+        } else {
+            Options(listOf(stringResource(R.string.art_line), stringResource(R.string.art_geo)),
+                if (value.geometry) 1 else 0, 2) { update(value.copy(geometry = it == 1)) }
+        }
         Spacer(Modifier.height(if (miui) 8.dp else 6.dp))
     }
 }

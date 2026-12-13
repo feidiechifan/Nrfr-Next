@@ -38,12 +38,12 @@ internal fun ProfileFields(value: Profile, original: Profile? = null, allowCusto
     }
     val countryLabel = stringResource(R.string.country)
     val carrierLabel = stringResource(R.string.carrier)
-    Group {
+    Group(home = allowCustom) {
         Item(countryLabel, when {
             customCode -> stringResource(R.string.custom)
             value.country.isEmpty() -> stringResource(R.string.pick_country)
             else -> country(value.country)
-        }, icon = Icons.Default.Place, expanded = field == Field.Country) { field = Field.Country }
+        }, home = allowCustom, icon = Icons.Default.Place, expanded = field == Field.Country) { field = Field.Country }
         if (customCode) OutlinedTextField(value.country, {
             if (it.matches(Regex("[a-zA-Z]{0,2}"))) {
                 val code = it.uppercase()
@@ -55,7 +55,7 @@ internal fun ProfileFields(value: Profile, original: Profile? = null, allowCusto
             customName -> stringResource(R.string.custom)
             carrier != null -> localizedCarrier(context, carrier, locale)
             else -> value.carrier.ifEmpty { stringResource(R.string.pick_carrier) }
-        }, icon = Icons.Default.Phone, expanded = field == Field.Carrier) { field = Field.Carrier }
+        }, home = allowCustom, icon = Icons.Default.Phone, expanded = field == Field.Carrier) { field = Field.Carrier }
         if (customName) OutlinedTextField(value.carrier, { change(value.copy(carrier = it)) },
             Modifier.fillMaxWidth().padding(12.dp), singleLine = true,
             label = { Text(stringResource(R.string.custom_carrier)) })
