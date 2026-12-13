@@ -28,7 +28,7 @@ class ExampleInstrumentedTest {
     fun profilesRemainSeparateAcrossSlots() {
         // Only the test APK owns these preferences.
         val context = InstrumentationRegistry.getInstrumentation().context
-        val one = Profile("JP", "Test")
+        val one = Profile("JP", "Test", pinned = true)
         val two = Profile("US", "")
         Profiles(context).apply {
             save(1, listOf(one, two))

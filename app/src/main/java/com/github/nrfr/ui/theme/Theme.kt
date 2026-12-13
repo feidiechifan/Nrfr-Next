@@ -19,6 +19,7 @@ import androidx.core.view.WindowCompat
 import com.github.nrfr.R
 
 val LocalMiuix = staticCompositionLocalOf { false }
+val LocalAppearance = staticCompositionLocalOf<Appearance> { error("Missing theme") }
 val LocalDark = staticCompositionLocalOf { false }
 
 enum class Display(val label: Int) {
@@ -31,19 +32,23 @@ enum class Accent(val label: Int, val light: Color, val dark: Color) {
     Lavender(R.string.lilac, Color(0xFF6743A3), Color(0xFFCBB2FF)),
     Pink(R.string.sakura, Color(0xFFA82F65), Color(0xFFFFA8CD)),
     Amber(R.string.amber, Color(0xFF905000), Color(0xFFFFBF63)),
+    Orange(R.string.orange, Color(0xFFAC4700), Color(0xFFFFAB77)),
+    Green(R.string.green, Color(0xFF23743D), Color(0xFF88DB99)),
+    Red(R.string.red, Color(0xFFB12636), Color(0xFFFFA1AB)),
+    Mono(R.string.mono, Color.Black, Color.White),
     Graphite(R.string.graphite, Color(0xFF464F5F), Color(0xFFBDC8DA))
 }
 
-data class Appearance(val display: Display, val accent: Accent, val dynamic: Boolean) {
+data class Appearance(val display: Display, val accent: Accent, val dynamic: Boolean, val badge: Int) {
     fun save(prefs: SharedPreferences) {
         prefs.edit().putString("display", display.name).putString("accent", accent.name)
-            .putBoolean("dynamic", dynamic).apply()
+            .putInt("badge", badge).putBoolean("dynamic", dynamic).apply()
     }
     companion object {
         fun load(prefs: SharedPreferences) = Appearance(
             Display.entries.find { it.name == prefs.getString("display", null) } ?: Display.System,
             Accent.entries.find { it.name == prefs.getString("accent", null) } ?: Accent.Teal,
-            Build.VERSION.SDK_INT >= 31 && prefs.getBoolean("dynamic", false)
+            Build.VERSION.SDK_INT >= 31 && prefs.getBoolean("dynamic", false), prefs.getInt("badge", 0)
         )
     }
 }
@@ -80,9 +85,15 @@ fun NrfrTheme(activity: Activity, miuix: Boolean, appearance: Appearance, conten
     val base = if (appearance.dynamic && Build.VERSION.SDK_INT >= 31) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else palette(appearance.accent, dark, miuix)
+    val styled = if (miuix) base.copy(
+        surfaceVariant = lerp(base.surface, base.onSurface, .08f),
+        background = lerp(base.surface, base.secondary, if (dark) .045f else .055f),
+        primaryContainer = lerp(base.surface, base.primary, if (dark) .18f else .13f),
+        onPrimaryContainer = base.onSurface
+    ) else base
     val scheme = if (appearance.display == Display.Black)
-        base.copy(background = Color.Black, surface = Color(0xFF131416), surfaceVariant = Color(0xFF1C1E21))
-    else base
+        styled.copy(background = Color.Black, surface = Color(0xFF131416), surfaceVariant = Color(0xFF1C1E21))
+    else styled
     val view = LocalView.current
     // Some three-button SystemUI builds keep white glyphs even with LIGHT_NAVIGATION_BARS.
     // Give button navigation a dark backing. Gesture navigation stays edge-to-edge.
@@ -109,7 +120,7 @@ fun NrfrTheme(activity: Activity, miuix: Boolean, appearance: Appearance, conten
         }
         onDispose { }
     }
-    CompositionLocalProvider(LocalMiuix provides miuix, LocalDark provides dark) {
+    CompositionLocalProvider(LocalAppearance provides appearance, LocalMiuix provides miuix, LocalDark provides dark) {
         MaterialTheme(colorScheme = scheme, typography = Typography, content = content)
     }
 }

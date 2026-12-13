@@ -24,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
+import com.github.nrfr.ui.theme.LocalAppearance
+import androidx.compose.ui.res.painterResource
 import com.github.nrfr.data.CountryPresets
 import com.github.nrfr.data.Profile
 import com.github.nrfr.data.Profiles
@@ -124,7 +126,8 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
         Box {
             TextButton(onClick = { expanded = true }, enabled = !busy,
                 colors = ButtonDefaults.textButtonColors(containerColor = colors.surface)) {
-                Icon(Icons.Default.Lock, stringResource(R.string.permission), Modifier.size(16.dp))
+                if (LocalConfiguration.current.screenWidthDp / LocalConfiguration.current.fontScale > 350)
+                    Icon(Icons.Default.Lock, stringResource(R.string.permission), Modifier.size(16.dp))
                 Text(mode.name, Modifier.padding(start = 6.dp))
                 Icon(Icons.Default.ArrowDropDown, null)
             }
@@ -138,12 +141,12 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
             }
         }
     }, footer = {
-        if (!busy && simCards.isNotEmpty()) {
-            Action(stringResource(R.string.reset), Modifier.weight(1f).fillMaxHeight(), card != null, secondary = true) {
+        if (simCards.isNotEmpty()) {
+            Action(stringResource(R.string.reset), Modifier.weight(1f).fillMaxHeight(), !busy && card != null, secondary = true) {
                 if (card != null) refresh(card)
             }
             Action(stringResource(R.string.save), Modifier.weight(if (miui) 1f else 1.35f).fillMaxHeight(),
-                card != null && (country != null || carrier != null)) {
+                !busy && card != null && (country != null || carrier != null)) {
                 if (card != null) refresh(card, Profile(country.orEmpty(), carrier.orEmpty()))
             }
         }
@@ -181,7 +184,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
             Favorites(profiles, card, Profile(selectedCountryCode, carrier.orEmpty()), busy) { refresh(card, it) }
         }
         if (busy) return@Page
-        Heading(stringResource(R.string.overrides))
+        if (!miui) Heading(stringResource(R.string.overrides)) else Spacer(Modifier.height(12.dp))
         Group {
             Picker(stringResource(R.string.country), when {
                 isCustomCountryCode -> stringResource(R.string.custom)
@@ -266,34 +269,43 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
     val country = card?.currentConfig?.get("国家码")?.uppercase()
     val carrier = card?.currentConfig?.get("运营商名称")
     val title = card?.let { "SIM ${it.slot}  ·  ${it.carrierName}" } ?: stringResource(R.string.select_sim)
-    val ink = colors.onSurface
+    val ink = colors.onPrimaryContainer
+    val prefs = LocalAppearance.current
+    val status = stringResource(if (card == null) R.string.no_selection else R.string.no_override)
     BoxWithConstraints {
         Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
-            .background(colors.surface)
-            .clickable(enabled = enabled) { expanded = !expanded }.padding(if (miui) 20.dp else 24.dp)) {
+            .background(colors.primaryContainer)
+            .clickable(enabled = enabled) { expanded = !expanded }
+            .padding(horizontal = if (miui) 15.dp else 20.dp, vertical = if (miui) 14.dp else 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (miui) {
-                    SimBadge()
-                    Spacer(Modifier.width(14.dp))
-                }
-                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ink, fontSize = 18.sp)
+                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ink,
+                    fontSize = if (miui) 15.sp else 17.sp)
                 Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, tint = ink)
             }
-            if (miui) Divider(Modifier.padding(vertical = 16.dp), color = colors.surfaceVariant)
-            else Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(stringResource(R.string.current), color = ink.copy(alpha = .78f), fontSize = 14.sp)
-                    if (card == null || card.currentConfig.isEmpty()) {
-                        Text(stringResource(if (card == null) R.string.no_selection else R.string.no_override),
-                            color = ink, fontSize = if (miui) 16.sp else 21.sp, fontWeight = FontWeight.Medium)
-                    }
-                    if (country != null) Text(country, color = colors.primary,
-                        fontSize = if (miui) 26.sp else 46.sp, lineHeight = if (miui) 30.sp else 48.sp,
-                        fontWeight = FontWeight.Bold)
-                    if (carrier != null) Text(carrier, color = ink, fontSize = 16.sp)
+            Spacer(Modifier.height(12.dp))
+            val wide = this@BoxWithConstraints.maxWidth > 275.dp && LocalConfiguration.current.fontScale < 1.5f
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (miui && country != null && wide) {
+                    Text(country, color = colors.primary, fontSize = 36.sp,
+                        lineHeight = 40.sp, fontWeight = FontWeight.Bold)
+                    Box(Modifier.width(1.dp).height(32.dp).background(ink.copy(alpha = .18f)))
                 }
-                if (!miui && this@BoxWithConstraints.maxWidth > 300.dp && LocalConfiguration.current.fontScale < 1.4f) SimBadge()
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.current), color = ink.copy(alpha = .78f),
+                        style = MaterialTheme.typography.labelMedium)
+                    if (country != null && (!miui || !wide)) Text(country, color = if (miui) ink else colors.primary,
+                        fontSize = 46.sp, lineHeight = 48.sp,
+                        fontWeight = FontWeight.Bold)
+                    if (carrier != null || country == null) Text(carrier ?: status, color = ink,
+                        style = MaterialTheme.typography.bodyLarge)
+                }
+                val size = if (miui) 52.dp else 68.dp
+                if (wide) when (prefs.badge) {
+                    1 -> Image(painterResource(R.drawable.next_art), null, Modifier.size(size).clip(
+                        if (miui) RoundedCornerShape(14.dp) else CircleShape))
+                    2 -> Icon(Icons.Default.Place, null, Modifier.size(size * .7f), tint = colors.primary)
+                    else -> SimBadge(size)
+                }
             }
         }
         DropdownMenu(expanded, { expanded = false }, Modifier.width(maxWidth)) {
@@ -315,18 +327,18 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
 }
 
 @Composable
-private fun SimBadge() {
+private fun SimBadge(size: Dp) {
     val blue = miui
     val primary = colors.primary
     val chip = colors.onPrimary
-    Box(Modifier.size(if (blue) 40.dp else 82.dp)
+    Box(Modifier.size(size)
         .background(if (blue) colors.primaryContainer else colors.onPrimaryContainer.copy(alpha = .10f),
             if (blue) RoundedCornerShape(12.dp) else CircleShape), contentAlignment = Alignment.Center) {
         Box(Modifier.rotate(if (blue) 0f else 12f)
-            .size(if (blue) 18.dp else 36.dp, if (blue) 24.dp else 46.dp)
+            .size(size * .45f, size * .60f)
             .clip(CutCornerShape(0, 32, 0, 0))
             .background(primary, RoundedCornerShape(if (blue) 3.dp else 6.dp)), contentAlignment = Alignment.BottomCenter) {
-            Column(Modifier.fillMaxWidth(.65f).fillMaxHeight(.63f).padding(bottom = if (blue) 4.dp else 8.dp),
+            Column(Modifier.fillMaxWidth(.65f).fillMaxHeight(.63f).padding(bottom = size * .1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 repeat(3) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(1.dp)) {

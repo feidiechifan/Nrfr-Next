@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -35,39 +34,35 @@ internal fun Page(
     footer: (@Composable RowScope.() -> Unit)? = null,
     body: @Composable ColumnScope.() -> Unit
 ) {
-    val compact = LocalConfiguration.current.screenHeightDp < 480 ||
-        WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val separateTitle = (miui && !compact) || (actions != null &&
-        LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 390)
+    val narrow = LocalConfiguration.current.screenWidthDp / LocalConfiguration.current.fontScale < 365
+    val gutter = if (miui) 18.dp else 20.dp
     val buttons: @Composable () -> Unit = {
         if (footer != null) Row(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp).height(IntrinsicSize.Min),
+            Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 6.dp).height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(if (miui) 14.dp else 6.dp),
             content = footer
         )
     }
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().imePadding().wrapContentWidth().widthIn(max = 680.dp)
-            .padding(horizontal = if (miui) 18.dp else 20.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.safeDrawingPadding().imePadding().wrapContentWidth().widthIn(max = 680.dp)) {
+            // Match the gear's visual inset, including while the settings button is busy.
+            val start = if (back == null) gutter + 14.dp else gutter
+            Row(Modifier.fillMaxWidth().padding(start = start, end = gutter).heightIn(min = 64.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 if (back != null) IconButton(onClick = back) {
                     Icon(Icons.Default.ArrowBack, stringResource(R.string.back))
                 }
-                if (!separateTitle) Text(title, Modifier.weight(1f), fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
-                else Spacer(Modifier.weight(1f))
+                Text(title, Modifier.weight(1f), fontSize = if (narrow && actions != null) 18.sp else if (miui) 22.sp else 24.sp,
+                    lineHeight = 26.sp, fontWeight = if (miui) FontWeight.Medium else FontWeight.Bold)
                 actions?.invoke(this)
                 if (settings != null) IconButton(onClick = settings) {
                     Icon(Icons.Default.Settings, stringResource(R.string.settings))
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
-                if (separateTitle) Text(title, Modifier.padding(start = 6.dp, bottom = 16.dp),
-                    fontSize = if (miui) 34.sp else 26.sp, lineHeight = 40.sp,
-                    fontWeight = if (miui) FontWeight.Medium else FontWeight.Bold)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = gutter, vertical = 10.dp)) {
                 body()
-                if (compact) buttons()
             }
-            if (!compact) buttons()
+            buttons()
         }
     }
 }

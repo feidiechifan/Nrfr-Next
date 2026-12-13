@@ -12,8 +12,8 @@ android {
         applicationId = "com.github.nrfr"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4 //版本更新 +1
-        versionName = "1.1.0"
+        versionCode = 7 //版本更新 +1
+        versionName = "1.2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -78,4 +78,16 @@
     <string name="upstream">派生元プロジェクト</string>
     <string name="shell_denied">電話サービスが Shell の書き込みを拒否しました。Root を使うか、Root で Shizuku を起動してください。</string>
     <string name="service_denied">電話サービスが操作を拒否しました。選択した方式のシステム権限を確認してください。</string>
+    <string name="personal">パーソナライズ</string>
+    <string name="launcher">ホームアイコン</string>
+    <string name="art">キャラクター</string>
+    <string name="plain">シンプル</string>
+    <string name="badge">カードアイコン</string>
+    <string name="pin">固定</string>
+    <string name="unpin">固定解除</string>
+    <string name="orange">オレンジ</string>
+    <string name="green">緑</string>
+    <string name="red">赤</string>
+    <string name="mono">白黒</string>
+    <string name="icon_fail">変更できませんでした</string>
 </resources>

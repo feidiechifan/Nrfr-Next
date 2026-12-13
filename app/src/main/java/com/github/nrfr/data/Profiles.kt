@@ -5,7 +5,7 @@ import com.github.nrfr.model.SimCardInfo
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Profile(val country: String, val carrier: String) {
+data class Profile(val country: String, val carrier: String, val pinned: Boolean = false) {
     val valid get() = (country.isEmpty() || country.matches(Regex("[A-Z]{2}"))) &&
         (carrier.isEmpty() || carrier.isNotBlank()) && (country.isNotEmpty() || carrier.isNotEmpty())
     val label get() = listOf(country, carrier).filter(String::isNotEmpty).joinToString(" · ")
@@ -26,8 +26,8 @@ data class Profile(val country: String, val carrier: String) {
 class Profiles(context: Context) {
     private val prefs = context.getSharedPreferences("profiles_v1", Context.MODE_PRIVATE)
 
-    private fun decode(value: JSONObject) = Profile(value.optString("country"), value.optString("carrier"))
-    private fun encode(value: Profile) = JSONObject().put("country", value.country).put("carrier", value.carrier)
+    private fun decode(value: JSONObject) = Profile(value.optString("country"), value.optString("carrier"), value.optBoolean("pinned"))
+    private fun encode(value: Profile) = JSONObject().put("country", value.country).put("carrier", value.carrier).put("pinned", value.pinned)
 
     fun list(slot: Int): List<Profile> {
         val array = JSONArray(prefs.getString("list_$slot", "[]"))

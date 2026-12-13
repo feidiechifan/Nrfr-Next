@@ -78,4 +78,16 @@
     <string name="upstream">Upstream project</string>
     <string name="shell_denied">Telephony blocked writes from the shell. Use Root or start Shizuku with root access.</string>
     <string name="service_denied">Telephony denied this operation. Check the system privileges of the selected access method.</string>
+    <string name="personal">Personalization</string>
+    <string name="launcher">Launcher icon</string>
+    <string name="art">Character</string>
+    <string name="plain">Minimal</string>
+    <string name="badge">Card artwork</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="orange">Orange</string>
+    <string name="green">Green</string>
+    <string name="red">Red</string>
+    <string name="mono">Monochrome</string>
+    <string name="icon_fail">Could not change icon</string>
 </resources>

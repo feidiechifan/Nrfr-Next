@@ -78,4 +78,16 @@
     <string name="upstream">上游專案</string>
     <string name="shell_denied">電話服務拒絕 Shell 寫入。請使用 Root，或用 Root 啟動 Shizuku。</string>
     <string name="service_denied">電話服務拒絕了此操作。請檢查所選方式的系統權限。</string>
+    <string name="personal">個人化</string>
+    <string name="launcher">桌面圖示</string>
+    <string name="art">角色</string>
+    <string name="plain">簡潔</string>
+    <string name="badge">卡片圖示</string>
+    <string name="pin">置頂</string>
+    <string name="unpin">取消置頂</string>
+    <string name="orange">橙色</string>
+    <string name="green">綠色</string>
+    <string name="red">紅色</string>
+    <string name="mono">黑白</string>
+    <string name="icon_fail">圖示切換失敗</string>
 </resources>

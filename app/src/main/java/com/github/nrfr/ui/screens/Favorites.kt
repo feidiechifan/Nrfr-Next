@@ -27,8 +27,8 @@ internal fun Favorites(store: Profiles, card: SimCardInfo, draft: Profile, busy:
     val current = Profile.from(card)
     val candidate = if (draft.label.isEmpty()) current else draft
     fun save(updated: List<Profile>) {
-        store.save(slot, updated)
-        items = updated
+        items = updated.sortedByDescending { it.pinned }
+        store.save(slot, items)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.favorites, slot), Modifier.weight(1f).padding(start = 8.dp),
@@ -43,17 +43,30 @@ internal fun Favorites(store: Profiles, card: SimCardInfo, draft: Profile, busy:
             color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
     key(slot) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val cards: @Composable () -> Unit = {
             items.forEachIndexed { index, profile ->
                 var menu by remember(profile) { mutableStateOf(false) }
                 val active = profile.matches(card)
                 Surface(shape = RoundedCornerShape(if (miui) 16.dp else 22.dp),
                     color = if (active) colors.primaryContainer else colors.surface) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.clickable(enabled = !busy) { applyProfile(profile) }
+                        if (miui) {
+                            Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = !busy) {
+                                applyProfile(profile)
+                            }.padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                if (profile.pinned) Icon(Icons.Default.Star, stringResource(R.string.pin),
+                                    Modifier.size(16.dp), tint = colors.primary)
+                                if (profile.country.isNotEmpty()) Text(profile.country, fontWeight = FontWeight.Bold)
+                                Text(profile.carrier, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                if (active) Icon(Icons.Default.Check, stringResource(R.string.current), tint = colors.primary)
+                            }
+                        } else Column(Modifier.clickable(enabled = !busy) { applyProfile(profile) }
                             .widthIn(96.dp, 188.dp).heightIn(min = 60.dp).padding(12.dp),
                             verticalArrangement = Arrangement.Center) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (profile.pinned) Icon(Icons.Default.Star, stringResource(R.string.pin), Modifier.size(16.dp), tint = colors.primary)
                                 if (active) Icon(Icons.Default.Check, stringResource(R.string.current),
                                     Modifier.size(18.dp), tint = colors.primary)
                                 Text(profile.country.ifEmpty { profile.carrier }, fontWeight = FontWeight.Bold)
@@ -69,11 +82,16 @@ internal fun Favorites(store: Profiles, card: SimCardInfo, draft: Profile, busy:
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem(text = { Text(stringResource(R.string.edit)) },
                                     onClick = { menu = false; editing = index })
+                                DropdownMenuItem(text = { Text(stringResource(if (profile.pinned) R.string.unpin else R.string.pin)) },
+                                    onClick = {
+                                        menu = false
+                                        save(items.toMutableList().apply { set(index, profile.copy(pinned = !profile.pinned)) })
+                                    })
                                 for (step in listOf(-1, 1)) {
                                     val target = index + step
                                     DropdownMenuItem(text = { Text(stringResource(
                                         if (step < 0) R.string.earlier else R.string.later)) },
-                                        enabled = target in items.indices, onClick = {
+                                        enabled = items.getOrNull(target)?.pinned == profile.pinned, onClick = {
                                             menu = false
                                             save(items.toMutableList().apply { add(target, removeAt(index)) })
                                         })
@@ -86,6 +104,8 @@ internal fun Favorites(store: Profiles, card: SimCardInfo, draft: Profile, busy:
                 }
             }
         }
+        if (miui) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) { cards() }
+        else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) { cards() }
     }
     store.recent(slot)?.let {
         Text(stringResource(R.string.recent, it.label), Modifier.padding(start = 8.dp, top = 6.dp),
@@ -95,8 +115,8 @@ internal fun Favorites(store: Profiles, card: SimCardInfo, draft: Profile, busy:
         val original = items.getOrNull(index) ?: candidate
         var code by remember { mutableStateOf(original.country) }
         var name by remember { mutableStateOf(original.carrier) }
-        val value = Profile(code, name)
-        val duplicate = items.withIndex().any { it.index != index && it.value == value }
+        val value = Profile(code, name, original.pinned)
+        val duplicate = items.withIndex().any { it.index != index && it.value.copy(pinned = value.pinned) == value }
         AlertDialog(onDismissRequest = { editing = null },
             title = { Text(stringResource(if (index == items.size) R.string.add_profile else R.string.edit)) },
             text = {
