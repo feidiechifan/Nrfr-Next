@@ -1,35 +1,30 @@
 package com.github.nrfr.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.github.nrfr.R
 
 @Composable
-fun ShizukuNotReadyScreen(onRetry: () -> Unit, onRoot: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "选择权限模式",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "可启动并授权 Shizuku，或直接使用 su",
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) { Text("重试 Shizuku 授权") }
-        OutlinedButton(onClick = onRoot) { Text("使用 Root") }
+fun ShizukuNotReadyScreen(onRetry: () -> Unit, settings: () -> Unit, onRoot: () -> Unit) {
+    Page("Nrfr", settings = settings) {
+        Surface(shape = RoundedCornerShape(if (miui) 20.dp else 36.dp),
+            color = if (miui) colors.surface else colors.primaryContainer) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(Icons.Default.Lock, null, Modifier.size(36.dp), tint = colors.primary)
+                Text(stringResource(R.string.permission), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.permission_help))
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Action(stringResource(R.string.retry_shizuku), Modifier.fillMaxWidth(), onClick = onRetry)
+        Spacer(Modifier.height(10.dp))
+        Action(stringResource(R.string.use_root), Modifier.fillMaxWidth(), secondary = true, onClick = onRoot)
     }
-} 
+}

@@ -1,3 +1,46 @@
 <resources>
-    <string name="app_name">Nrfr</string>
+    <string name="app_name" translatable="false">Nrfr</string>
+    <string name="settings">设置</string>
+    <string name="back">返回</string>
+    <string name="style">界面风格</string>
+    <string name="language">语言</string>
+    <string name="follow">跟随系统</string>
+    <string name="about">关于 Nrfr</string>
+    <string name="description">通过 Shizuku 或 Root 修改系统读取的 SIM 卡国家码和运营商名称。支持双卡，可分别设置或还原。适用于 Android 8 及以上版本。</string>
+    <string name="author">原作者</string>
+    <string name="source">开源项目</string>
+    <string name="project">访问项目主页</string>
+    <string name="no_browser">无法打开链接，请检查浏览器。</string>
+    <string name="permission">选择授权方式</string>
+    <string name="permission_help">请先启动 Shizuku 并授权，或在 Root 管理器中为 Nrfr 授予 su 权限。</string>
+    <string name="retry_shizuku">重新请求 Shizuku 授权</string>
+    <string name="use_root">使用 Root</string>
+    <string name="reset">还原设置</string>
+    <string name="save">保存生效</string>
+    <string name="reset_submitted">已提交还原。若仍显示旧地区，请重启手机后核对。</string>
+    <string name="submitted">已提交，请核对当前配置。</string>
+    <string name="loading">正在读取运营商配置…</string>
+    <string name="no_sim">未检测到可用的 SIM 卡。</string>
+    <string name="retry">重新读取</string>
+    <string name="select_sim">选择 SIM 卡</string>
+    <string name="current">当前配置</string>
+    <string name="no_selection">尚未选择 SIM 卡</string>
+    <string name="no_override">无覆盖配置</string>
+    <string name="overrides">修改配置</string>
+    <string name="country">国家或地区</string>
+    <string name="carrier">运营商</string>
+    <string name="pick_country">选择国家码</string>
+    <string name="pick_carrier">选择运营商</string>
+    <string name="custom">自定义</string>
+    <string name="custom_country">自定义国家码</string>
+    <string name="custom_carrier">自定义运营商名称</string>
+    <string name="hint">只需选择要修改的项目。还原设置会清除所选 SIM 卡的覆盖配置。</string>
+    <string name="unsupported">此系统不支持所需的运营商配置接口。</string>
+    <string name="timeout">Root 操作超时，请重新读取并核对配置。</string>
+    <string name="unavailable">系统运营商配置服务不可用。</string>
+    <string name="cannot_read">无法读取 SIM 卡配置。</string>
+    <string name="invalid">请填写两位国家码或运营商名称。</string>
+    <string name="shizuku_error">无法通过 Shizuku 访问配置，请检查服务和授权。</string>
+    <string name="root_error">未取得 Root 权限，请在 Root 管理器中为本应用授予 su 权限。</string>
+    <string name="operation_error">无法完成操作，请重新读取并检查配置。</string>
 </resources>

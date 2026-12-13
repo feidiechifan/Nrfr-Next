@@ -1,54 +1,60 @@
 package com.github.nrfr.ui.screens
 
-import android.widget.Toast
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import com.github.nrfr.manager.PermissionMode
-import kotlinx.coroutines.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
 import com.github.nrfr.R
 import com.github.nrfr.data.CountryPresets
 import com.github.nrfr.data.PresetCarriers
 import com.github.nrfr.manager.CarrierConfigManager
+import com.github.nrfr.manager.PermissionMode
 import com.github.nrfr.model.SimCardInfo
+import kotlinx.coroutines.*
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, onShowAbout: () -> Unit) {
+fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings: () -> Unit, visible: Boolean) {
     val context = LocalContext.current
-    var selectedSimCard by remember { mutableStateOf<SimCardInfo?>(null) }
-    var selectedCountryCode by remember { mutableStateOf("") }
-    var customCountryCode by remember { mutableStateOf("") }
-    var isCustomCountryCode by remember { mutableStateOf(false) }
-    var selectedCarrier by remember { mutableStateOf<PresetCarriers.CarrierPreset?>(null) }
-    var customCarrierName by remember { mutableStateOf("") }
-    var isSimCardMenuExpanded by remember { mutableStateOf(false) }
-    var isCountryCodeMenuExpanded by remember { mutableStateOf(false) }
-    var isCarrierMenuExpanded by remember { mutableStateOf(false) }
-    val manager = remember(context, mode) { CarrierConfigManager(context.applicationContext, mode) }
+    var subId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var selectedCountryCode by rememberSaveable { mutableStateOf("") }
+    var customCountryCode by rememberSaveable { mutableStateOf("") }
+    var isCustomCountryCode by rememberSaveable { mutableStateOf(false) }
+    var carrierIndex by rememberSaveable { mutableStateOf(-1) }
+    val selectedCarrier = PresetCarriers.presets.getOrNull(carrierIndex)
+    var customCarrierName by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    val app = context.applicationContext
+    val manager = remember(app, mode) { CarrierConfigManager(app, mode) }
     val scope = rememberCoroutineScope()
     var simCards by remember { mutableStateOf(emptyList<SimCardInfo>()) }
     var busy by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<Int?>(null) }
+    var failure by remember { mutableStateOf<Int?>(null) }
 
     fun refresh(reset: Boolean = false, change: (() -> Unit)? = null) {
         if (busy) return
         busy = true
         failure = null
+        notice = null
         scope.launch {
             try {
                 if (change != null) {
@@ -57,18 +63,15 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, onShowAbo
                     delay(800)
                 }
                 simCards = withContext(Dispatchers.IO) { manager.getSimCards() }
-                selectedSimCard = simCards.find { it.subId == selectedSimCard?.subId }
+                if (simCards.none { it.subId == subId }) subId = null
                 if (change != null) {
-                    val message = if (reset) {
-                        "已提交还原。若系统仍显示旧地区，请重启手机后核对。"
-                    } else "已提交，请核对当前配置"
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    notice = if (reset) R.string.reset_submitted else R.string.submitted
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 if (e !is Exception && e !is LinkageError) throw e
-                failure = e.message ?: e.javaClass.simpleName
+                failure = errorMessage(e, mode)
             } finally {
                 busy = false
             }
@@ -76,452 +79,251 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, onShowAbo
     }
     LaunchedEffect(manager) { refresh() }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    var expanded by remember { mutableStateOf(false) }
-                    Box {
-                        TextButton(enabled = !busy, onClick = { expanded = true }) {
-                            Text("${mode.name} ▾")
-                        }
-                        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                            PermissionMode.entries.forEach { option ->
-                                DropdownMenuItem(text = { Text(option.name) }, onClick = {
-                                    expanded = false
-                                    if (mode != option) onMode(option)
-                                })
-                            }
-                        }
-                    }
-                },
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                            modifier = Modifier.size(48.dp),
-                            contentDescription = "App Icon",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Nrfr")
-                    }
-                },
-                actions = {
-                    IconButton(enabled = !busy, onClick = onShowAbout) {
-                        Icon(Icons.Default.Info, contentDescription = "关于")
-                    }
+    if (!visible) return
+    val card = simCards.find { it.subId == subId }
+    val country = selectedCountryCode.takeIf { it.length == 2 }
+    val carrier = if (selectedCarrier?.region == "") customCarrierName.ifEmpty { null }
+        else selectedCarrier?.displayName
+    val locale = LocalConfiguration.current.locales[0]
+    fun region(code: String) = Locale("", code).getDisplayCountry(locale)
+    fun carrierLabel(item: PresetCarriers.CarrierPreset): String =
+        localizedCarrier(context, item, locale)
+
+    Page("Nrfr", settings = if (busy) null else settings, actions = {
+        var expanded by remember { mutableStateOf(false) }
+        Box {
+            TextButton(onClick = { expanded = true }, enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(containerColor = if (miui) colors.surface else colors.primaryContainer)) {
+                Icon(Icons.Default.Lock, stringResource(R.string.permission), Modifier.size(16.dp))
+                Text(mode.name, Modifier.padding(start = 6.dp))
+                Icon(Icons.Default.ArrowDropDown, null)
+            }
+            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                PermissionMode.entries.forEach { option ->
+                    DropdownMenuItem(text = { Text(option.name) }, onClick = {
+                        expanded = false
+                        if (mode != option) onMode(option)
+                    })
                 }
-            )
+            }
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (busy) {
-                LinearProgressIndicator()
-                Text("正在访问运营商配置…")
-                return@Column
+    }, footer = {
+        if (!busy && failure == null && simCards.isNotEmpty()) {
+            Action(stringResource(R.string.reset), Modifier.weight(1f).fillMaxHeight(), card != null, secondary = true) {
+                if (card != null) refresh(reset = true) { manager.resetCarrierConfig(card.subId) }
+                selectedCountryCode = ""
+                isCustomCountryCode = false
+                customCountryCode = ""
+                carrierIndex = -1
+                customCarrierName = ""
             }
-            if (failure != null || simCards.isEmpty()) {
-                Text(failure ?: "未检测到有效 SIM 卡")
-                Button(onClick = { refresh() }) { Text("重新读取") }
-                return@Column
+            Action(stringResource(R.string.save), Modifier.weight(if (miui) 1f else 1.35f).fillMaxHeight(),
+                card != null && (country != null || carrier != null)) {
+                if (card != null) refresh { manager.setCarrierConfig(card.subId, country, carrier) }
             }
-            // SIM卡选择
-            SimCardSelector(
-                simCards = simCards,
-                selectedSimCard = selectedSimCard,
-                isExpanded = isSimCardMenuExpanded,
-                onExpandedChange = { isSimCardMenuExpanded = it },
-                onSimCardSelected = { selectedSimCard = it }
-            )
-
-            // 显示当前选中的 SIM 卡的配置信息
-            selectedSimCard?.let { simCard ->
-                CurrentConfigCard(simCard = simCard)
-            }
-
-            // 国家码选择
-            CountryCodeSelector(
-                selectedCountryCode = selectedCountryCode,
-                isCustomCountryCode = isCustomCountryCode,
-                customCountryCode = customCountryCode,
-                isExpanded = isCountryCodeMenuExpanded,
-                onExpandedChange = { isCountryCodeMenuExpanded = it },
-                onCountryCodeSelected = { code ->
-                    selectedCountryCode = code
-                    isCustomCountryCode = false
-                },
-                onCustomSelected = {
+        }
+    }) {
+        if (busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(stringResource(R.string.loading), Modifier.padding(vertical = 18.dp))
+            return@Page
+        }
+        if (failure != null || simCards.isEmpty()) {
+            Text(stringResource(failure ?: R.string.no_sim), Modifier.padding(vertical = 18.dp))
+            Action(stringResource(R.string.retry), Modifier.fillMaxWidth()) { refresh() }
+            return@Page
+        }
+        SimPanel(card, simCards) { subId = it.subId }
+        notice?.let { message ->
+            Text(stringResource(message), Modifier.padding(start = 10.dp, end = 10.dp, top = 14.dp),
+                color = colors.primary, style = MaterialTheme.typography.bodyMedium)
+        }
+        Heading(stringResource(R.string.overrides))
+        Group {
+            Picker(stringResource(R.string.country), when {
+                isCustomCountryCode -> stringResource(R.string.custom)
+                country != null -> "${region(country)} ($country)"
+                else -> stringResource(R.string.pick_country)
+            }, Icons.Default.Place) { close ->
+                DropdownMenuItem(text = { Text(stringResource(R.string.custom_country)) }, onClick = {
                     isCustomCountryCode = true
                     selectedCountryCode = customCountryCode
+                    close()
+                })
+                CountryPresets.countries.forEach { item ->
+                    DropdownMenuItem(text = { Text("${region(item.code)} (${item.code})") }, onClick = {
+                        selectedCountryCode = item.code
+                        isCustomCountryCode = false
+                        close()
+                    })
                 }
-            )
-
-            // 自定义国家码输入框
+            }
             if (isCustomCountryCode) {
-                CustomCountryCodeInput(
-                    value = customCountryCode,
-                    onValueChange = {
-                        if (it.length <= 2 && it.all { char -> char.isLetter() }) {
-                            customCountryCode = it.uppercase()
-                            selectedCountryCode = it.uppercase()
-                        }
+                OutlinedTextField(customCountryCode, {
+                    if (it.length <= 2 && it.all { c -> c in 'a'..'z' || c in 'A'..'Z' }) {
+                        customCountryCode = it.uppercase()
+                        selectedCountryCode = customCountryCode
                     }
-                )
+                }, Modifier.fillMaxWidth().padding(12.dp), singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                    label = { Text(stringResource(R.string.custom_country)) }, placeholder = { Text("JP") })
             }
-
-            // 运营商选择
-            CarrierSelector(
-                selectedCarrier = selectedCarrier,
-                isExpanded = isCarrierMenuExpanded,
-                onExpandedChange = { isCarrierMenuExpanded = it },
-                onCarrierSelected = { carrier ->
-                    selectedCarrier = carrier
-                    customCarrierName = carrier.displayName
+            Picker(stringResource(R.string.carrier), selectedCarrier?.let(::carrierLabel)
+                ?: stringResource(R.string.pick_carrier), Icons.Default.Phone) { close ->
+                val choices = PresetCarriers.presets
+                fun choose(index: Int) {
+                    carrierIndex = index
+                    customCarrierName = choices[index].displayName
+                    close()
                 }
-            )
-
-            // 自定义运营商名称输入框
-            if (selectedCarrier?.name == "自定义") {
-                CustomCarrierNameInput(
-                    value = customCarrierName,
-                    onValueChange = { customCarrierName = it }
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // 按钮行
-            ActionButtons(
-                selectedSimCard = selectedSimCard,
-                selectedCountryCode = selectedCountryCode,
-                isCustomCountryCode = isCustomCountryCode,
-                customCountryCode = customCountryCode,
-                selectedCarrier = selectedCarrier,
-                customCarrierName = customCarrierName,
-                onReset = { card ->
-                    refresh(reset = true) { manager.resetCarrierConfig(card.subId) }
-                    selectedCountryCode = ""
-                    customCountryCode = ""
-                    selectedCarrier = null
-                    customCarrierName = ""
-                },
-                onSave = { card ->
-                    val carrier = if (selectedCarrier?.name == "自定义") {
-                        customCarrierName.takeIf { it.isNotEmpty() }
-                    } else selectedCarrier?.displayName
-                    val country = selectedCountryCode.takeIf { it.length == 2 }
-                    refresh { manager.setCarrierConfig(card.subId, country, carrier) }
-                }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SimCardSelector(
-    simCards: List<SimCardInfo>,
-    selectedSimCard: SimCardInfo?,
-    isExpanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onSimCardSelected: (SimCardInfo) -> Unit
-) {
-    ExposedDropdownMenuBox(
-        expanded = isExpanded,
-        onExpandedChange = onExpandedChange
-    ) {
-        OutlinedTextField(
-            value = selectedSimCard?.let { "SIM ${it.slot} (${it.carrierName})" } ?: "",
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("选择SIM卡") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor()
-        )
-        ExposedDropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { onExpandedChange(false) }
-        ) {
-            simCards.forEach { simCard ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text("SIM ${simCard.slot} (${simCard.carrierName})")
-                            if (simCard.currentConfig.isEmpty()) {
-                                Text(
-                                    "无覆盖配置",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            } else {
-                                simCard.currentConfig.forEach { (key, value) ->
-                                    Text(
-                                        "$key: $value",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
+                val custom = choices.indexOfFirst { it.region.isEmpty() }
+                DropdownMenuItem(text = { Text(stringResource(R.string.custom_carrier)) }, onClick = { choose(custom) })
+                choices.forEachIndexed { index, preset ->
+                    if (index != custom) {
+                        if (choices.getOrNull(index - 1)?.region != preset.region) {
+                            Text(region(preset.region), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                color = colors.primary, fontWeight = FontWeight.Bold)
                         }
-                    },
-                    onClick = {
-                        onSimCardSelected(simCard)
-                        onExpandedChange(false)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CurrentConfigCard(simCard: SimCardInfo) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(
-                "当前配置",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            if (simCard.currentConfig.isEmpty()) {
-                Text(
-                    "无覆盖配置",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                simCard.currentConfig.forEach { (key, value) ->
-                    Text(
-                        "$key: $value",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CountryCodeSelector(
-    selectedCountryCode: String,
-    isCustomCountryCode: Boolean,
-    customCountryCode: String,
-    isExpanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onCountryCodeSelected: (String) -> Unit,
-    onCustomSelected: () -> Unit
-) {
-    ExposedDropdownMenuBox(
-        expanded = isExpanded,
-        onExpandedChange = onExpandedChange
-    ) {
-        OutlinedTextField(
-            value = when {
-                isCustomCountryCode -> "自定义"
-                selectedCountryCode.isEmpty() -> ""
-                else -> CountryPresets.countries.find { it.code == selectedCountryCode }
-                    ?.let { "${it.name} (${it.code})" }
-                    ?: selectedCountryCode
-            },
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("选择国家码") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor()
-        )
-        ExposedDropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { onExpandedChange(false) }
-        ) {
-            // 预设国家码列表
-            CountryPresets.countries.forEach { countryInfo ->
-                DropdownMenuItem(
-                    text = { Text("${countryInfo.name} (${countryInfo.code})") },
-                    onClick = {
-                        onCountryCodeSelected(countryInfo.code)
-                        onExpandedChange(false)
-                    }
-                )
-            }
-            // 自定义选项
-            DropdownMenuItem(
-                text = { Text("自定义") },
-                onClick = {
-                    onCustomSelected()
-                    onExpandedChange(false)
-                }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CustomCountryCodeInput(
-    value: String,
-    onValueChange: (String) -> Unit
-) {
-    val focusManager = LocalFocusManager.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text("自定义国家码 (2位字母)") },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Text,
-            imeAction = ImeAction.Done
-        ),
-        keyboardActions = KeyboardActions(
-            onDone = {
-                focusManager.clearFocus()
-            }
-        ),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CarrierSelector(
-    selectedCarrier: PresetCarriers.CarrierPreset?,
-    isExpanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onCarrierSelected: (PresetCarriers.CarrierPreset) -> Unit
-) {
-    ExposedDropdownMenuBox(
-        expanded = isExpanded,
-        onExpandedChange = onExpandedChange
-    ) {
-        OutlinedTextField(
-            value = selectedCarrier?.name ?: "",
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("选择运营商") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor()
-        )
-        ExposedDropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { onExpandedChange(false) }
-        ) {
-            // 分组显示运营商
-            PresetCarriers.presets
-                .groupBy { it.region }
-                .forEach { (region, carriers) ->
-                    if (region.isNotEmpty()) {
-                        val regionName = CountryPresets.countries.find { it.code == region }?.name ?: region
-                        Text(
-                            regionName,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        carriers.forEach { carrier ->
-                            DropdownMenuItem(
-                                text = { Text(carrier.name) },
-                                onClick = {
-                                    onCarrierSelected(carrier)
-                                    onExpandedChange(false)
-                                }
-                            )
-                        }
-                        Divider(modifier = Modifier.padding(vertical = 4.dp))
+                        DropdownMenuItem(text = { Text(carrierLabel(preset)) }, onClick = { choose(index) })
                     }
                 }
-
-            // 自定义选项
-            PresetCarriers.presets
-                .filter { it.region.isEmpty() }
-                .forEach { carrier ->
-                    DropdownMenuItem(
-                        text = { Text(carrier.name) },
-                        onClick = {
-                            onCarrierSelected(carrier)
-                            onExpandedChange(false)
-                        }
-                    )
-                }
+            }
+            if (selectedCarrier?.region == "") {
+                OutlinedTextField(customCarrierName, { customCarrierName = it },
+                    Modifier.fillMaxWidth().padding(12.dp), singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                    label = { Text(stringResource(R.string.custom_carrier)) })
+            }
         }
+        Text(stringResource(R.string.hint), Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CustomCarrierNameInput(
-    value: String,
-    onValueChange: (String) -> Unit
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text("自定义运营商名称") },
-        modifier = Modifier.fillMaxWidth()
-    )
+private fun Picker(label: String, value: String, icon: ImageVector,
+                   options: @Composable ColumnScope.(() -> Unit) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded, { expanded = it }) {
+        Box(Modifier.menuAnchor()) {
+            Item(label, value, icon = icon, expanded = expanded)
+        }
+        DropdownMenu(expanded, { expanded = false }, Modifier.exposedDropdownSize()) {
+            options { expanded = false }
+        }
+    }
 }
 
 @Composable
-private fun ActionButtons(
-    selectedSimCard: SimCardInfo?,
-    selectedCountryCode: String,
-    isCustomCountryCode: Boolean,
-    customCountryCode: String,
-    selectedCarrier: PresetCarriers.CarrierPreset?,
-    customCarrierName: String,
-    onReset: (SimCardInfo) -> Unit,
-    onSave: (SimCardInfo) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // 还原按钮
-        OutlinedButton(
-            onClick = { selectedSimCard?.let(onReset) },
-            modifier = Modifier.weight(1f),
-            enabled = selectedSimCard != null
-        ) {
-            Text("还原设置")
+private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, select: (SimCardInfo) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val country = card?.currentConfig?.get("国家码")?.uppercase()
+    val carrier = card?.currentConfig?.get("运营商名称")
+    val title = card?.let { "SIM ${it.slot}  ·  ${it.carrierName}" } ?: stringResource(R.string.select_sim)
+    val ink = if (miui) colors.onSurface else colors.onPrimaryContainer
+    BoxWithConstraints {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
+            .background(if (miui) colors.surface else colors.primaryContainer)
+            .clickable { expanded = !expanded }.padding(if (miui) 20.dp else 24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (miui) {
+                    SimBadge()
+                    Spacer(Modifier.width(14.dp))
+                }
+                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ink, fontSize = 18.sp)
+                Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, tint = ink)
+            }
+            if (miui) Divider(Modifier.padding(vertical = 16.dp), color = colors.surfaceVariant)
+            else Spacer(Modifier.height(28.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(stringResource(R.string.current), color = ink.copy(alpha = .78f), fontSize = 14.sp)
+                    if (card == null || card.currentConfig.isEmpty()) {
+                        Text(stringResource(if (card == null) R.string.no_selection else R.string.no_override),
+                            color = ink, fontSize = if (miui) 16.sp else 21.sp, fontWeight = FontWeight.Medium)
+                    }
+                    if (country != null) Text(country, color = if (miui) colors.primary else ink,
+                        fontSize = if (miui) 26.sp else 46.sp, lineHeight = if (miui) 30.sp else 48.sp,
+                        fontWeight = FontWeight.Bold)
+                    if (carrier != null) Text(carrier, color = ink, fontSize = 16.sp)
+                }
+                if (!miui) SimBadge()
+            }
         }
+        DropdownMenu(expanded, { expanded = false }, Modifier.width(maxWidth)) {
+            cards.forEach { sim ->
+                DropdownMenuItem(text = {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        Text("SIM ${sim.slot}  ·  ${sim.carrierName}", fontWeight = FontWeight.Medium)
+                        val summary = listOfNotNull(sim.currentConfig["国家码"]?.uppercase(),
+                            sim.currentConfig["运营商名称"]).joinToString(" · ")
+                        Text(summary.ifEmpty { stringResource(R.string.no_override) },
+                            fontSize = 14.sp, color = colors.onSurfaceVariant)
+                    }
+                }, trailingIcon = {
+                    if (sim.subId == card?.subId) Icon(Icons.Default.Check, null, tint = colors.primary)
+                }, onClick = { select(sim); expanded = false })
+            }
+        }
+    }
+}
 
-        // 保存按钮
-        Button(
-            onClick = { selectedSimCard?.let(onSave) },
-            modifier = Modifier.weight(1f),
-            enabled = selectedSimCard != null && (
-                    (isCustomCountryCode && customCountryCode.length == 2) ||
-                            (!isCustomCountryCode && selectedCountryCode.isNotEmpty()) ||
-                            (selectedCarrier != null && (selectedCarrier.name != "自定义" || customCarrierName.isNotEmpty()))
-                    )
-        ) {
-            Text("保存生效")
+@Composable
+private fun SimBadge() {
+    val blue = miui
+    val primary = colors.primary
+    val chip = colors.onPrimary
+    Box(Modifier.size(if (blue) 40.dp else 82.dp)
+        .background(if (blue) colors.primaryContainer else colors.onPrimaryContainer.copy(alpha = .10f),
+            if (blue) RoundedCornerShape(12.dp) else CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.rotate(if (blue) 0f else 12f)
+            .size(if (blue) 18.dp else 36.dp, if (blue) 24.dp else 46.dp)
+            .clip(CutCornerShape(0, 32, 0, 0))
+            .background(primary, RoundedCornerShape(if (blue) 3.dp else 6.dp)), contentAlignment = Alignment.BottomCenter) {
+            Column(Modifier.fillMaxWidth(.65f).fillMaxHeight(.63f).padding(bottom = if (blue) 4.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                repeat(3) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                        repeat(2) { Box(Modifier.weight(1f).fillMaxHeight().background(chip, RoundedCornerShape(1.dp))) }
+                    }
+                }
+            }
         }
+    }
+}
+
+private fun errorMessage(e: Throwable, mode: PermissionMode): Int {
+    val detail = e.message.orEmpty()
+    return when {
+        e is LinkageError || "NoSuchMethod" in detail -> R.string.unsupported
+        e is java.util.concurrent.TimeoutException || "超时" in detail -> R.string.timeout
+        "服务不可用" in detail -> R.string.unavailable
+        "无法读取" in detail -> R.string.cannot_read
+        "请填写" in detail -> R.string.invalid
+        mode == PermissionMode.Shizuku -> R.string.shizuku_error
+        e is java.io.IOException || "su" in detail || "Root 响应" in detail -> R.string.root_error
+        else -> R.string.operation_error
+    }
+}
+
+private fun localizedCarrier(context: android.content.Context, item: PresetCarriers.CarrierPreset, locale: Locale): String {
+    if (item.region.isEmpty()) return context.getString(R.string.custom)
+    if (locale.language != "zh") return if (item.name.any { it.code > 127 }) item.displayName else item.name
+    if (locale.script != "Hant") return item.name
+    return when (item.name) {
+        "中国移动" -> "中國移動"
+        "中国联通" -> "中國聯通"
+        "中国电信" -> "中國電信"
+        "中国移动香港" -> "中國移動香港"
+        "香港电讯" -> "香港電訊"
+        "澳门电讯" -> "澳門電訊"
+        "3澳门" -> "3澳門"
+        "中华电信" -> "中華電信"
+        "台湾大哥大" -> "台灣大哥大"
+        "远传电信" -> "遠傳電信"
+        else -> item.name
     }
 }

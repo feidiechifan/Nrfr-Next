@@ -24,6 +24,9 @@ android {
         sourceSets.getByName("debug").res.srcDir("src/sideBySide/res")
     }
 
+    // All languages must be available offline, including in installs from an app bundle.
+    bundle.language.enableSplit = false
+
     buildTypes {
         release {
             isMinifyEnabled = true

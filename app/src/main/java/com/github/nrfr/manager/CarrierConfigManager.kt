@@ -26,7 +26,8 @@ class CarrierConfigManager(private val context: Context, private val mode: Permi
     fun getSimCards(): List<SimCardInfo> {
         val subscriptions = (0..1).mapNotNull { slot ->
             SubscriptionManager.getSubId(slot)?.firstOrNull()?.takeIf {
-                SubscriptionManager.isValidSubscriptionId(it)
+                if (android.os.Build.VERSION.SDK_INT >= 29) SubscriptionManager.isValidSubscriptionId(it)
+                else it >= 0
             }?.let { slot + 1 to it }
         }
         val configs = execute(JSONObject().put("read", JSONArray(subscriptions.map { it.second })))
