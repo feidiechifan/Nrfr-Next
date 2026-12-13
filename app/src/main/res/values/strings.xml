@@ -59,4 +59,20 @@
     <string name="recent">最近应用 · %1$s</string>
     <string name="verified">已应用并核对配置。</string>
     <string name="unconfirmed">未能确认写入结果，请重新读取。下方保留上次读取值。</string>
+    <string name="appearance">外观</string>
+    <string name="display">显示模式</string>
+    <string name="light">浅色</string>
+    <string name="dark">深色</string>
+    <string name="black">AMOLED 纯黑</string>
+    <string name="accent">强调色</string>
+    <string name="teal">青碧</string>
+    <string name="ocean">海蓝</string>
+    <string name="lilac">薰衣草</string>
+    <string name="sakura">樱花粉</string>
+    <string name="amber">琥珀</string>
+    <string name="graphite">石墨灰</string>
+    <string name="monet">系统动态取色</string>
+    <string name="monet_min">需 Android 12 或以上版本</string>
+    <string name="applying">正在应用并核对配置…</string>
+    <string name="restore_pending">已请求还原，请核对配置。若地区未刷新，请重启手机。</string>
 </resources>

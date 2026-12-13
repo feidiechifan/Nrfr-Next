@@ -16,6 +16,7 @@ import com.github.nrfr.ui.screens.AboutScreen
 import com.github.nrfr.ui.screens.MainScreen
 import com.github.nrfr.ui.screens.SettingsScreen
 import com.github.nrfr.ui.screens.ShizukuNotReadyScreen
+import com.github.nrfr.ui.theme.Appearance
 import com.github.nrfr.ui.theme.NrfrTheme
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.Shizuku
@@ -37,7 +38,8 @@ class MainActivity : ComponentActivity() {
             HiddenApiBypass.addHiddenApiExemptions("L", "I")
         }
         val preferences = getSharedPreferences("permissions", MODE_PRIVATE)
-        if (preferences.getString("mode", null) == PermissionMode.Root.name) mode = PermissionMode.Root
+        mode = PermissionMode.entries.find { it.name == preferences.getString("mode", null) }
+            ?: PermissionMode.Root
         Shizuku.addRequestPermissionResultListener(permissionListener)
         Shizuku.addBinderDeadListener(died)
         Shizuku.addBinderReceivedListenerSticky(received)
@@ -51,12 +53,13 @@ class MainActivity : ComponentActivity() {
         language = languageChoice()
         val appearance = getSharedPreferences("appearance", MODE_PRIVATE)
         setContent {
+            var theme by remember { mutableStateOf(Appearance.load(appearance)) }
             var miuix by remember { mutableStateOf(appearance.getBoolean("miuix", false)) }
             var page by rememberSaveable { mutableStateOf("home") }
             fun back() { page = if (page == "about") "settings" else "home" }
             BackHandler(page != "home") { back() }
             LocalizedContent(language) {
-                NrfrTheme(miuix) {
+                NrfrTheme(this@MainActivity, miuix, theme) {
                     val settings = { page = "settings" }
                     if (mode != PermissionMode.Shizuku || ready) {
                         key(mode) { MainScreen(mode, ::select, settings, page == "home") }
@@ -67,6 +70,7 @@ class MainActivity : ComponentActivity() {
                         "settings" -> SettingsScreen(
                             language, { setLanguage(it); language = it },
                             { miuix = it; appearance.edit().putBoolean("miuix", it).apply() },
+                            theme, { theme = it; it.save(appearance) },
                             { page = "about" }, ::back
                         )
                         "about" -> AboutScreen(::back)

@@ -58,4 +58,20 @@
     <string name="recent">前回の適用 · %1$s</string>
     <string name="verified">適用した設定を確認しました。</string>
     <string name="unconfirmed">変更を確認できません。前回の値を表示しています。再読み込みしてください。</string>
+    <string name="appearance">外観</string>
+    <string name="display">表示モード</string>
+    <string name="light">ライト</string>
+    <string name="dark">ダーク</string>
+    <string name="black">AMOLED ブラック</string>
+    <string name="accent">アクセントカラー</string>
+    <string name="teal">青緑</string>
+    <string name="ocean">オーシャン</string>
+    <string name="lilac">ラベンダー</string>
+    <string name="sakura">桜色</string>
+    <string name="amber">アンバー</string>
+    <string name="graphite">グラファイト</string>
+    <string name="monet">ダイナミックカラー</string>
+    <string name="monet_min">Android 12 以降が必要です</string>
+    <string name="applying">設定を適用して確認しています…</string>
+    <string name="restore_pending">リセットを要求しました。地域が更新されない場合は再起動してください。</string>
 </resources>

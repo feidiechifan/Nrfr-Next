@@ -1,39 +1,96 @@
 package com.github.nrfr.ui.theme
 
+import android.app.Activity
+import android.content.SharedPreferences
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.github.nrfr.R
 
 val LocalMiuix = staticCompositionLocalOf { false }
+val LocalDark = staticCompositionLocalOf { false }
+
+enum class Display(val label: Int) {
+    System(R.string.follow), Light(R.string.light), Dark(R.string.dark), Black(R.string.black)
+}
+
+enum class Accent(val label: Int, val light: Color, val dark: Color) {
+    Teal(R.string.teal, Color(0xFF006F70), Color(0xFF63DAD6)),
+    Ocean(R.string.ocean, Color(0xFF185CB4), Color(0xFF96C3FF)),
+    Lavender(R.string.lilac, Color(0xFF6743A3), Color(0xFFCBB2FF)),
+    Pink(R.string.sakura, Color(0xFFA82F65), Color(0xFFFFA8CD)),
+    Amber(R.string.amber, Color(0xFF905000), Color(0xFFFFBF63)),
+    Graphite(R.string.graphite, Color(0xFF464F5F), Color(0xFFBDC8DA))
+}
+
+data class Appearance(val display: Display, val accent: Accent, val dynamic: Boolean) {
+    fun save(prefs: SharedPreferences) {
+        prefs.edit().putString("display", display.name).putString("accent", accent.name)
+            .putBoolean("dynamic", dynamic).apply()
+    }
+    companion object {
+        fun load(prefs: SharedPreferences) = Appearance(
+            Display.entries.find { it.name == prefs.getString("display", null) } ?: Display.System,
+            Accent.entries.find { it.name == prefs.getString("accent", null) } ?: Accent.Teal,
+            Build.VERSION.SDK_INT >= 31 && prefs.getBoolean("dynamic", false)
+        )
+    }
+}
+
+private fun palette(accent: Accent, dark: Boolean, miuix: Boolean): ColorScheme {
+    val primary = if (dark) accent.dark else accent.light
+    val ink = if (dark) Color(0xFFE5EDF8) else Color(0xFF10253F)
+    val secondary = if (dark) Color(0xFFB0C8E7) else Color(0xFF385574)
+    val bg = if (dark) Color(0xFF101922) else Color(0xFFF5F8FC)
+    val surface = if (dark) Color(0xFF1A2533) else Color.White
+    val muted = if (dark) Color(0xFFB6C4D4) else Color(0xFF52647A)
+    val variant = if (miuix) lerp(surface, ink, .08f) else lerp(bg, secondary, .065f)
+    val tint = lerp(surface, primary, if (dark) .18f else .11f)
+    val contrast = if (dark) Color(0xFF071523) else Color.White
+    return (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = primary, onPrimary = contrast, primaryContainer = tint, onPrimaryContainer = ink,
+        secondary = secondary, onSecondary = contrast, secondaryContainer = variant, onSecondaryContainer = ink,
+        tertiary = primary, onTertiary = contrast, tertiaryContainer = lerp(surface, secondary, .15f),
+        onTertiaryContainer = ink, background = bg, onBackground = ink, surface = surface,
+        onSurface = ink, surfaceVariant = variant, onSurfaceVariant = muted, surfaceTint = primary,
+        inverseSurface = ink, inverseOnSurface = bg, inversePrimary = if (dark) accent.light else accent.dark,
+        outline = muted, outlineVariant = lerp(surface, muted, .29f)
+    )
+}
 
 @Composable
-fun NrfrTheme(miuix: Boolean, content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val scheme = when {
-        miuix && dark -> darkColorScheme(
-            primary = Color(0xFF83AEFF), background = Color.Black, surface = Color(0xFF1D1D20),
-            surfaceVariant = Color(0xFF303035), onSurfaceVariant = Color(0xFFB1B1B8),
-            primaryContainer = Color(0xFF17365E), onPrimaryContainer = Color(0xFFDBE9FF))
-        miuix -> lightColorScheme(
-            primary = Color(0xFF1167E8), background = Color(0xFFF5F5F7), surface = Color.White,
-            onSurface = Color(0xFF141416), onBackground = Color(0xFF141416),
-            surfaceVariant = Color(0xFFE8E9EC), onSurfaceVariant = Color(0xFF65656C),
-            primaryContainer = Color(0xFFEAF2FF), onPrimaryContainer = Color(0xFF1057BB))
-        dark -> darkColorScheme(
-            primary = Color(0xFF89DCC6), onPrimary = Color(0xFF00382F),
-            background = Color(0xFF0E1514), surface = Color(0xFF182321),
-            surfaceVariant = Color(0xFF253633), onSurfaceVariant = Color(0xFFC1D0CC),
-            primaryContainer = Color(0xFF144F44), onPrimaryContainer = Color(0xFFC1FAE7),
-            tertiaryContainer = Color(0xFF41466C), onTertiaryContainer = Color(0xFFE1E1FF))
-        else -> lightColorScheme(
-            primary = Color(0xFF006B58), background = Color(0xFFF5F9F7), surface = Color.White,
-            onSurface = Color(0xFF102521), onBackground = Color(0xFF102521),
-            surfaceVariant = Color(0xFFE4EFEB), onSurfaceVariant = Color(0xFF465C56),
-            primaryContainer = Color(0xFFAAF1D8), onPrimaryContainer = Color(0xFF043F35),
-            tertiaryContainer = Color(0xFFE2E2FF), onTertiaryContainer = Color(0xFF383C72))
+fun NrfrTheme(activity: Activity, miuix: Boolean, appearance: Appearance, content: @Composable () -> Unit) {
+    val dark = when (appearance.display) {
+        Display.System -> isSystemInDarkTheme()
+        Display.Light -> false
+        else -> true
     }
-    CompositionLocalProvider(LocalMiuix provides miuix) {
+    val context = LocalContext.current
+    val base = if (appearance.dynamic && Build.VERSION.SDK_INT >= 31) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else palette(appearance.accent, dark, miuix)
+    val scheme = if (appearance.display == Display.Black)
+        base.copy(background = Color.Black, surface = Color(0xFF131416), surfaceVariant = Color(0xFF1C1E21))
+    else base
+    val view = LocalView.current
+    SideEffect {
+        val window = activity.window
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(scheme.background.toArgb()))
+        window.navigationBarColor = scheme.background.toArgb()
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+    CompositionLocalProvider(LocalMiuix provides miuix, LocalDark provides dark) {
         MaterialTheme(colorScheme = scheme, typography = Typography, content = content)
     }
 }

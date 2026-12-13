@@ -122,13 +122,13 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
         var expanded by remember { mutableStateOf(false) }
         Box {
             TextButton(onClick = { expanded = true }, enabled = !busy,
-                colors = ButtonDefaults.textButtonColors(containerColor = if (miui) colors.surface else colors.primaryContainer)) {
+                colors = ButtonDefaults.textButtonColors(containerColor = colors.surface)) {
                 Icon(Icons.Default.Lock, stringResource(R.string.permission), Modifier.size(16.dp))
                 Text(mode.name, Modifier.padding(start = 6.dp))
                 Icon(Icons.Default.ArrowDropDown, null)
             }
             DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                PermissionMode.entries.forEach { option ->
+                listOf(PermissionMode.Root, PermissionMode.Shizuku).forEach { option ->
                     DropdownMenuItem(text = { Text(option.name) }, onClick = {
                         expanded = false
                         if (mode != option) onMode(option)
@@ -149,7 +149,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     }) {
         if (busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text(stringResource(R.string.loading), Modifier.padding(vertical = 18.dp))
+            Text(stringResource(if (simCards.isEmpty()) R.string.loading else R.string.applying), Modifier.padding(vertical = 18.dp))
             if (simCards.isEmpty()) return@Page
         }
         if (failure != null || simCards.isEmpty()) {
@@ -251,10 +251,10 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
     val country = card?.currentConfig?.get("国家码")?.uppercase()
     val carrier = card?.currentConfig?.get("运营商名称")
     val title = card?.let { "SIM ${it.slot}  ·  ${it.carrierName}" } ?: stringResource(R.string.select_sim)
-    val ink = if (miui) colors.onSurface else colors.onPrimaryContainer
+    val ink = colors.onSurface
     BoxWithConstraints {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
-            .background(if (miui) colors.surface else colors.primaryContainer)
+            .background(colors.surface)
             .clickable(enabled = enabled) { expanded = !expanded }.padding(if (miui) 20.dp else 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (miui) {
@@ -273,7 +273,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
                         Text(stringResource(if (card == null) R.string.no_selection else R.string.no_override),
                             color = ink, fontSize = if (miui) 16.sp else 21.sp, fontWeight = FontWeight.Medium)
                     }
-                    if (country != null) Text(country, color = if (miui) colors.primary else ink,
+                    if (country != null) Text(country, color = colors.primary,
                         fontSize = if (miui) 26.sp else 46.sp, lineHeight = if (miui) 30.sp else 48.sp,
                         fontWeight = FontWeight.Bold)
                     if (carrier != null) Text(carrier, color = ink, fontSize = 16.sp)

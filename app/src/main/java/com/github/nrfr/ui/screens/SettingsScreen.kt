@@ -17,9 +17,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
 import com.github.nrfr.ui.Language
+import com.github.nrfr.ui.theme.*
+import android.os.Build
 
 @Composable
 fun SettingsScreen(language: Language, onLanguage: (Language) -> Unit, onStyle: (Boolean) -> Unit,
+                   appearance: Appearance, update: (Appearance) -> Unit,
                    onAbout: () -> Unit, onBack: () -> Unit) {
     Page(stringResource(R.string.settings), back = onBack) {
         Heading(stringResource(R.string.style))
@@ -41,6 +44,7 @@ fun SettingsScreen(language: Language, onLanguage: (Language) -> Unit, onStyle: 
                 }
             }
         }
+        AppearanceControls(appearance, update)
         Heading(stringResource(R.string.language))
         Group {
             Language.entries.forEach { choice ->
@@ -55,20 +59,15 @@ fun SettingsScreen(language: Language, onLanguage: (Language) -> Unit, onStyle: 
 
 @Composable
 private fun PreviewStyle(xiaomi: Boolean) {
-    val dark = isSystemInDarkTheme()
-    val accent = when {
-        dark && xiaomi -> Color(0xFF83AEFF)
-        dark -> Color(0xFF89DCC6)
-        xiaomi -> Color(0xFF1167E8)
-        else -> Color(0xFF006B58)
-    }
+    val dark = LocalDark.current
+    val accent = colors.primary
     Column(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(13.dp))
         .background(if (dark) Color(0xFF101414) else if (xiaomi) Color(0xFFEDEEF2) else Color(0xFFE4EFEB)).padding(10.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.fillMaxWidth(if (xiaomi) .55f else .35f).height(if (xiaomi) 8.dp else 5.dp)
             .background(if (dark) Color.White else Color(0xFF465454), CircleShape))
         Row(Modifier.fillMaxWidth().height(40.dp)
-            .background(if (dark) { if (xiaomi) Color(0xFF303035) else Color(0xFF144F44) } else if (xiaomi) Color.White else Color(0xFFAAF1D8),
+            .background(if (xiaomi) colors.surface else colors.primaryContainer,
                 RoundedCornerShape(if (xiaomi) 8.dp else 16.dp)).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (!xiaomi) Box(Modifier.size(18.dp).background(accent, CircleShape))
@@ -79,5 +78,51 @@ private fun PreviewStyle(xiaomi: Boolean) {
         }
         Box(Modifier.fillMaxWidth(if (xiaomi) 1f else .6f).height(14.dp).align(Alignment.End)
             .background(accent, if (xiaomi) RoundedCornerShape(4.dp) else CircleShape))
+    }
+}
+
+@Composable
+private fun AppearanceControls(value: Appearance, update: (Appearance) -> Unit) {
+    var displayMenu by remember { mutableStateOf(false) }
+    var accentMenu by remember { mutableStateOf(false) }
+    Heading(stringResource(R.string.appearance))
+    Group {
+        Box {
+            Item(stringResource(R.string.display), stringResource(value.display.label),
+                expanded = displayMenu) { displayMenu = true }
+            DropdownMenu(displayMenu, { displayMenu = false }) {
+                Display.entries.forEach { mode ->
+                    DropdownMenuItem(text = { Text(stringResource(mode.label)) },
+                        trailingIcon = { if (mode == value.display) Icon(Icons.Default.Check, null) },
+                        onClick = { displayMenu = false; update(value.copy(display = mode)) })
+                }
+            }
+        }
+        Box {
+            Item(stringResource(R.string.accent),
+                stringResource(if (value.dynamic) R.string.monet else value.accent.label),
+                expanded = accentMenu) { accentMenu = true }
+            DropdownMenu(accentMenu, { accentMenu = false }) {
+                Accent.entries.forEach { accent ->
+                    DropdownMenuItem(text = { Text(stringResource(accent.label)) },
+                        leadingIcon = {
+                            Box(Modifier.size(22.dp).background(
+                                if (LocalDark.current) accent.dark else accent.light, CircleShape))
+                        },
+                        trailingIcon = { if (!value.dynamic && value.accent == accent) Icon(Icons.Default.Check, null) },
+                        onClick = { accentMenu = false; update(value.copy(accent = accent, dynamic = false)) })
+                }
+            }
+        }
+        val enabled = Build.VERSION.SDK_INT >= 31
+        Row(Modifier.fillMaxWidth().background(if (miui) colors.surface else colors.surfaceVariant)
+            .clickable(enabled = enabled) { update(value.copy(dynamic = !value.dynamic)) }
+            .padding(horizontal = 18.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.monet))
+                if (!enabled) Text(stringResource(R.string.monet_min), style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(value.dynamic, { update(value.copy(dynamic = it)) }, enabled = enabled)
+        }
     }
 }

@@ -58,4 +58,20 @@
     <string name="recent">Last applied · %1$s</string>
     <string name="verified">Applied and verified.</string>
     <string name="unconfirmed">Could not verify the change. Showing the last reading. Refresh to check.</string>
+    <string name="appearance">Appearance</string>
+    <string name="display">Display mode</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="black">AMOLED black</string>
+    <string name="accent">Accent color</string>
+    <string name="teal">Teal</string>
+    <string name="ocean">Ocean</string>
+    <string name="lilac">Lavender</string>
+    <string name="sakura">Cherry blossom</string>
+    <string name="amber">Amber</string>
+    <string name="graphite">Graphite</string>
+    <string name="monet">Dynamic color</string>
+    <string name="monet_min">Requires Android 12 or later</string>
+    <string name="applying">Applying and verifying…</string>
+    <string name="restore_pending">Restore requested. Check the result and restart if the region is stale.</string>
 </resources>
