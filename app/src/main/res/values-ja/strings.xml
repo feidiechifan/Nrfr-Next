@@ -42,4 +42,20 @@
     <string name="shizuku_error">Shizuku で設定にアクセスできません。サービスと権限を確認してください。</string>
     <string name="root_error">Root 権限を取得できません。Root 管理アプリでこのアプリに su 権限を付与してください。</string>
     <string name="operation_error">操作に失敗しました。設定を再読み込みして確認してください。</string>
+    <string name="favorites">SIM %1$d のお気に入り</string>
+    <string name="add_profile">追加</string>
+    <string name="profile_help">選択した内容または現在の設定を保存し、タップで適用できます。</string>
+    <string name="profile_fields">空欄の項目は変更しません。</string>
+    <string name="manage">お気に入りを管理</string>
+    <string name="edit">編集</string>
+    <string name="earlier">前へ移動</string>
+    <string name="later">後ろへ移動</string>
+    <string name="delete">削除</string>
+    <string name="cancel">キャンセル</string>
+    <string name="store">保存</string>
+    <string name="duplicate">保存済みです</string>
+    <string name="delete_question">「%1$s」を削除しますか？</string>
+    <string name="recent">前回の適用 · %1$s</string>
+    <string name="verified">適用した設定を確認しました。</string>
+    <string name="unconfirmed">変更を確認できません。前回の値を表示しています。再読み込みしてください。</string>
 </resources>

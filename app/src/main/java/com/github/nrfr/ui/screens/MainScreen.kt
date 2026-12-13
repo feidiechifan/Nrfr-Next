@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
 import com.github.nrfr.data.CountryPresets
+import com.github.nrfr.data.Profile
+import com.github.nrfr.data.Profiles
 import com.github.nrfr.data.PresetCarriers
 import com.github.nrfr.manager.CarrierConfigManager
 import com.github.nrfr.manager.PermissionMode
@@ -50,22 +52,49 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     var notice by remember { mutableStateOf<Int?>(null) }
     var failure by remember { mutableStateOf<Int?>(null) }
 
-    fun refresh(reset: Boolean = false, change: (() -> Unit)? = null) {
+    val profiles = remember(app) { Profiles(app) }
+    fun refresh(target: SimCardInfo? = null, requested: Profile? = null) {
         if (busy) return
         busy = true
         failure = null
         notice = null
         scope.launch {
             try {
-                if (change != null) {
-                    withContext(Dispatchers.IO) { change() }
-                    // The phone process applies overrides asynchronously.
-                    delay(800)
+                val result = withContext(Dispatchers.IO) {
+                    if (target == null) return@withContext manager.getSimCards()
+                    fun selected(cards: List<SimCardInfo>) = cards.find {
+                        it.slot == target.slot && it.subId == target.subId
+                    }
+                    if (selected(manager.getSimCards()) == null) return@withContext null
+                    if (requested == null) manager.resetCarrierConfig(target.subId)
+                    else manager.setCarrierConfig(target.subId, requested.country, requested.carrier)
+                    // The telephony service applies changes asynchronously. Retry reads only.
+                    repeat(4) {
+                        delay(350)
+                        val cards = manager.getSimCards()
+                        val observed = selected(cards) ?: return@withContext null
+                        if (requested == null || requested.matches(observed)) return@withContext cards
+                    }
+                    null
                 }
-                simCards = withContext(Dispatchers.IO) { manager.getSimCards() }
+                if (result == null) {
+                    failure = R.string.unconfirmed
+                    return@launch
+                }
+                simCards = result
                 if (simCards.none { it.subId == subId }) subId = null
-                if (change != null) {
-                    notice = if (reset) R.string.reset_submitted else R.string.submitted
+                if (target != null) {
+                    if (requested != null) {
+                        profiles.record(target.slot, requested)
+                        notice = R.string.verified
+                    } else {
+                        selectedCountryCode = ""
+                        isCustomCountryCode = false
+                        customCountryCode = ""
+                        carrierIndex = -1
+                        customCarrierName = ""
+                        notice = R.string.reset_submitted
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -108,36 +137,35 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
             }
         }
     }, footer = {
-        if (!busy && failure == null && simCards.isNotEmpty()) {
+        if (!busy && simCards.isNotEmpty()) {
             Action(stringResource(R.string.reset), Modifier.weight(1f).fillMaxHeight(), card != null, secondary = true) {
-                if (card != null) refresh(reset = true) { manager.resetCarrierConfig(card.subId) }
-                selectedCountryCode = ""
-                isCustomCountryCode = false
-                customCountryCode = ""
-                carrierIndex = -1
-                customCarrierName = ""
+                if (card != null) refresh(card)
             }
             Action(stringResource(R.string.save), Modifier.weight(if (miui) 1f else 1.35f).fillMaxHeight(),
                 card != null && (country != null || carrier != null)) {
-                if (card != null) refresh { manager.setCarrierConfig(card.subId, country, carrier) }
+                if (card != null) refresh(card, Profile(country.orEmpty(), carrier.orEmpty()))
             }
         }
     }) {
         if (busy) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(stringResource(R.string.loading), Modifier.padding(vertical = 18.dp))
-            return@Page
+            if (simCards.isEmpty()) return@Page
         }
         if (failure != null || simCards.isEmpty()) {
-            Text(stringResource(failure ?: R.string.no_sim), Modifier.padding(vertical = 18.dp))
+            Text(stringResource(failure ?: R.string.no_sim), Modifier.padding(vertical = 12.dp), color = colors.error)
             Action(stringResource(R.string.retry), Modifier.fillMaxWidth()) { refresh() }
-            return@Page
+            if (simCards.isEmpty()) return@Page
         }
-        SimPanel(card, simCards) { subId = it.subId }
+        SimPanel(card, simCards, !busy) { subId = it.subId }
         notice?.let { message ->
             Text(stringResource(message), Modifier.padding(start = 10.dp, end = 10.dp, top = 14.dp),
                 color = colors.primary, style = MaterialTheme.typography.bodyMedium)
         }
+        if (card != null) {
+            Favorites(profiles, card, Profile(selectedCountryCode, carrier.orEmpty()), busy) { refresh(card, it) }
+        }
+        if (busy) return@Page
         Heading(stringResource(R.string.overrides))
         Group {
             Picker(stringResource(R.string.country), when {
@@ -218,7 +246,7 @@ private fun Picker(label: String, value: String, icon: ImageVector,
 }
 
 @Composable
-private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, select: (SimCardInfo) -> Unit) {
+private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Boolean, select: (SimCardInfo) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val country = card?.currentConfig?.get("国家码")?.uppercase()
     val carrier = card?.currentConfig?.get("运营商名称")
@@ -227,7 +255,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, select: (SimC
     BoxWithConstraints {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
             .background(if (miui) colors.surface else colors.primaryContainer)
-            .clickable { expanded = !expanded }.padding(if (miui) 20.dp else 24.dp)) {
+            .clickable(enabled = enabled) { expanded = !expanded }.padding(if (miui) 20.dp else 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (miui) {
                     SimBadge()

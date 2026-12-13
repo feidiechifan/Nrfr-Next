@@ -43,4 +43,20 @@
     <string name="shizuku_error">无法通过 Shizuku 访问配置，请检查服务和授权。</string>
     <string name="root_error">未取得 Root 权限，请在 Root 管理器中为本应用授予 su 权限。</string>
     <string name="operation_error">无法完成操作，请重新读取并检查配置。</string>
+    <string name="favorites">SIM %1$d 常用配置</string>
+    <string name="add_profile">添加常用</string>
+    <string name="profile_help">保存下方选择或当前配置，点卡片即可应用。</string>
+    <string name="profile_fields">留空的字段不会修改。</string>
+    <string name="manage">管理常用配置</string>
+    <string name="edit">编辑配置</string>
+    <string name="earlier">向前移</string>
+    <string name="later">向后移</string>
+    <string name="delete">删除</string>
+    <string name="cancel">取消</string>
+    <string name="store">保存</string>
+    <string name="duplicate">该配置已存在</string>
+    <string name="delete_question">删除常用配置“%1$s”？</string>
+    <string name="recent">最近应用 · %1$s</string>
+    <string name="verified">已应用并核对配置。</string>
+    <string name="unconfirmed">未能确认写入结果，请重新读取。下方保留上次读取值。</string>
 </resources>

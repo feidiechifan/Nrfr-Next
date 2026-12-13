@@ -42,4 +42,20 @@
     <string name="shizuku_error">Cannot access settings via Shizuku. Check the service and permissions.</string>
     <string name="root_error">Root access unavailable. Allow this app to use su in your root manager.</string>
     <string name="operation_error">Operation failed. Read the settings again and verify them.</string>
+    <string name="favorites">SIM %1$d favorites</string>
+    <string name="add_profile">Add favorite</string>
+    <string name="profile_help">Save a selection or the current settings. Tap a favorite to apply it.</string>
+    <string name="profile_fields">Blank fields stay unchanged.</string>
+    <string name="manage">Manage favorite</string>
+    <string name="edit">Edit favorite</string>
+    <string name="earlier">Move earlier</string>
+    <string name="later">Move later</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="store">Save</string>
+    <string name="duplicate">Already saved</string>
+    <string name="delete_question">Delete “%1$s” from favorites?</string>
+    <string name="recent">Last applied · %1$s</string>
+    <string name="verified">Applied and verified.</string>
+    <string name="unconfirmed">Could not verify the change. Showing the last reading. Refresh to check.</string>
 </resources>

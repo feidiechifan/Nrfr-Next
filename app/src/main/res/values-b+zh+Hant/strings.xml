@@ -42,4 +42,20 @@
     <string name="shizuku_error">無法透過 Shizuku 存取設定，請檢查服務和授權。</string>
     <string name="root_error">未取得 Root 權限，請在 Root 管理員中為本應用程式授予 su 權限。</string>
     <string name="operation_error">無法完成操作，請重新讀取並確認設定。</string>
+    <string name="favorites">SIM %1$d 常用設定</string>
+    <string name="add_profile">加入常用</string>
+    <string name="profile_help">儲存下方選項或目前設定，點卡片即可套用。</string>
+    <string name="profile_fields">空白欄位不會變更。</string>
+    <string name="manage">管理常用設定</string>
+    <string name="edit">編輯設定</string>
+    <string name="earlier">往前移</string>
+    <string name="later">往後移</string>
+    <string name="delete">刪除</string>
+    <string name="cancel">取消</string>
+    <string name="store">儲存</string>
+    <string name="duplicate">設定已存在</string>
+    <string name="delete_question">刪除常用設定「%1$s」？</string>
+    <string name="recent">最近套用 · %1$s</string>
+    <string name="verified">已套用並確認設定。</string>
+    <string name="unconfirmed">無法確認寫入結果，請重新讀取。下方保留上次讀取的值。</string>
 </resources>
