@@ -24,7 +24,7 @@ fun AboutScreen(onBack: () -> Unit) {
         Surface(shape = RoundedCornerShape(if (miui) 20.dp else 32.dp),
             color = if (miui) colors.surface else colors.primaryContainer) {
             Column(Modifier.fillMaxWidth().padding(22.dp)) {
-                Text("Nrfr  " + context.packageManager.getPackageInfo(context.packageName, 0).versionName,
+                Text(stringResource(R.string.app_name) + "  " + context.packageManager.getPackageInfo(context.packageName, 0).versionName,
                     style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.description))
@@ -37,6 +37,6 @@ fun AboutScreen(onBack: () -> Unit) {
         }
         Heading(stringResource(R.string.source))
         Group { Item(stringResource(R.string.project), "Ackites/Nrfr") { visit("https://github.com/Ackites/Nrfr") } }
-        Text("© 2024 Antkites", Modifier.padding(16.dp), color = colors.onSurfaceVariant)
+        Text("© 2024 Antkites  ·  Apache 2.0", Modifier.padding(16.dp), color = colors.onSurfaceVariant)
     }
 }

@@ -4,14 +4,14 @@
     <string name="style">介面風格</string>
     <string name="language">語言</string>
     <string name="follow">跟隨系統</string>
-    <string name="about">關於 Nrfr</string>
+    <string name="about">關於 Nrfr Next</string>
     <string name="description">透過 Shizuku 或 Root 修改系統讀取的 SIM 卡國家碼和電信業者名稱。支援雙卡，可分別設定或還原。適用於 Android 8 以上版本。</string>
     <string name="author">原作者</string>
     <string name="source">開放原始碼</string>
     <string name="project">前往專案首頁</string>
     <string name="no_browser">無法開啟連結，請檢查瀏覽器。</string>
     <string name="permission">選擇授權方式</string>
-    <string name="permission_help">請先啟動 Shizuku 並授權，或在 Root 管理員中授予 Nrfr 的 su 權限。</string>
+    <string name="permission_help">請先啟動 Shizuku 並授權，或在 Root 管理員中授予 Nrfr Next 的 su 權限。</string>
     <string name="retry_shizuku">重新請求 Shizuku 授權</string>
     <string name="use_root">使用 Root</string>
     <string name="reset">還原設定</string>

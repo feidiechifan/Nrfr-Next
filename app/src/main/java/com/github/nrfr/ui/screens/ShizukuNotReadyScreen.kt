@@ -13,7 +13,7 @@ import com.github.nrfr.R
 
 @Composable
 fun ShizukuNotReadyScreen(onRetry: () -> Unit, settings: () -> Unit, onRoot: () -> Unit) {
-    Page("Nrfr", settings = settings) {
+    Page(stringResource(R.string.app_name), settings = settings) {
         Surface(shape = RoundedCornerShape(if (miui) 20.dp else 36.dp),
             color = if (miui) colors.surface else colors.primaryContainer) {
             Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -4,14 +4,14 @@
     <string name="style">Interface style</string>
     <string name="language">Language</string>
     <string name="follow">System default</string>
-    <string name="about">About Nrfr</string>
+    <string name="about">About Nrfr Next</string>
     <string name="description">Use Shizuku or Root to change the SIM country code and carrier name reported by Android. Set or restore each SIM separately on Android 8 and later.</string>
     <string name="author">Original author</string>
     <string name="source">Open source</string>
     <string name="project">View project on GitHub</string>
     <string name="no_browser">Unable to open the link. Check your browser.</string>
     <string name="permission">Choose access method</string>
-    <string name="permission_help">Start Shizuku and grant access, or allow Nrfr to use su in your root manager.</string>
+    <string name="permission_help">Start Shizuku and grant access, or allow Nrfr Next to use su in your root manager.</string>
     <string name="retry_shizuku">Retry Shizuku access</string>
     <string name="use_root">Use Root</string>
     <string name="reset">Restore</string>

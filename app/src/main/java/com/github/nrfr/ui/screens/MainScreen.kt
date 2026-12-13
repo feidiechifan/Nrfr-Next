@@ -118,7 +118,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     fun carrierLabel(item: PresetCarriers.CarrierPreset): String =
         localizedCarrier(context, item, locale)
 
-    Page("Nrfr", settings = if (busy) null else settings, actions = {
+    Page(stringResource(R.string.app_name), settings = if (busy) null else settings, actions = {
         var expanded by remember { mutableStateOf(false) }
         Box {
             TextButton(onClick = { expanded = true }, enabled = !busy,
