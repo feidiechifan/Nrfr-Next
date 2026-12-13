@@ -74,4 +74,8 @@
     <string name="monet_min">Android 12 以降が必要です</string>
     <string name="applying">設定を適用して確認しています…</string>
     <string name="restore_pending">リセットを要求しました。地域が更新されない場合は再起動してください。</string>
+    <string name="compat">Shizuku に切り替える（任意）</string>
+    <string name="upstream">派生元プロジェクト</string>
+    <string name="shell_denied">電話サービスが Shell の書き込みを拒否しました。Root を使うか、Root で Shizuku を起動してください。</string>
+    <string name="service_denied">電話サービスが操作を拒否しました。選択した方式のシステム権限を確認してください。</string>
 </resources>

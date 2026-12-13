@@ -24,7 +24,7 @@ import rikka.shizuku.Shizuku
 class MainActivity : ComponentActivity() {
     private var language by mutableStateOf(Language.System)
     private var ready by mutableStateOf(false)
-    private var mode by mutableStateOf(PermissionMode.Shizuku)
+    private var mode by mutableStateOf(PermissionMode.Root)
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, result ->
         ready = result == PackageManager.PERMISSION_GRANTED
     }

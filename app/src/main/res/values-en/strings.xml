@@ -74,4 +74,8 @@
     <string name="monet_min">Requires Android 12 or later</string>
     <string name="applying">Applying and verifying…</string>
     <string name="restore_pending">Restore requested. Check the result and restart if the region is stale.</string>
+    <string name="compat">Use Shizuku instead (optional)</string>
+    <string name="upstream">Upstream project</string>
+    <string name="shell_denied">Telephony blocked writes from the shell. Use Root or start Shizuku with root access.</string>
+    <string name="service_denied">Telephony denied this operation. Check the system privileges of the selected access method.</string>
 </resources>

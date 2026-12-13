@@ -4,6 +4,10 @@ import android.app.Activity
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
@@ -80,15 +84,30 @@ fun NrfrTheme(activity: Activity, miuix: Boolean, appearance: Appearance, conten
         base.copy(background = Color.Black, surface = Color(0xFF131416), surfaceVariant = Color(0xFF1C1E21))
     else base
     val view = LocalView.current
-    SideEffect {
+    // Some three-button SystemUI builds keep white glyphs even with LIGHT_NAVIGATION_BARS.
+    // Give button navigation a dark backing. Gesture navigation stays edge-to-edge.
+    val density = LocalDensity.current
+    val buttons = WindowInsets.tappableElement.run {
+        getBottom(density) > 0 || getLeft(density, LayoutDirection.Ltr) > 0 ||
+            getRight(density, LayoutDirection.Ltr) > 0
+    }
+    // On API 35 the button tint can follow system night mode independently of app night mode.
+    val lightButtonsBar = buttons && Build.VERSION.SDK_INT <= 35 && !isSystemInDarkTheme()
+    DisposableEffect(activity, view, dark, scheme.background, buttons, lightButtonsBar) {
         val window = activity.window
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(scheme.background.toArgb()))
-        window.navigationBarColor = scheme.background.toArgb()
+        window.navigationBarColor = when {
+            !buttons -> android.graphics.Color.TRANSPARENT
+            lightButtonsBar -> Color(0xFFF5F8FC).toArgb()
+            dark -> scheme.background.toArgb()
+            else -> Color(0xFF20344C).toArgb()
+        }
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
+            isAppearanceLightNavigationBars = if (buttons) lightButtonsBar else !dark
         }
+        onDispose { }
     }
     CompositionLocalProvider(LocalMiuix provides miuix, LocalDark provides dark) {
         MaterialTheme(colorScheme = scheme, typography = Typography, content = content)

@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 data class Profile(val country: String, val carrier: String) {
     val valid get() = (country.isEmpty() || country.matches(Regex("[A-Z]{2}"))) &&
-        (country.isNotEmpty() || carrier.isNotBlank())
+        (carrier.isEmpty() || carrier.isNotBlank()) && (country.isNotEmpty() || carrier.isNotEmpty())
     val label get() = listOf(country, carrier).filter(String::isNotEmpty).joinToString(" · ")
 
     fun matches(card: SimCardInfo) =

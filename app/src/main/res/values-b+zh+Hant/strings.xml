@@ -74,4 +74,8 @@
     <string name="monet_min">需要 Android 12 以上版本</string>
     <string name="applying">正在套用並確認設定…</string>
     <string name="restore_pending">已要求還原，請確認設定。若地區未更新，請重啟手機。</string>
+    <string name="compat">改用 Shizuku（選用）</string>
+    <string name="upstream">上游專案</string>
+    <string name="shell_denied">電話服務拒絕 Shell 寫入。請使用 Root，或用 Root 啟動 Shizuku。</string>
+    <string name="service_denied">電話服務拒絕了此操作。請檢查所選方式的系統權限。</string>
 </resources>

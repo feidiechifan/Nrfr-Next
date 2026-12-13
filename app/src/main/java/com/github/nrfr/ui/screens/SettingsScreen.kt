@@ -62,7 +62,7 @@ private fun PreviewStyle(xiaomi: Boolean) {
     val dark = LocalDark.current
     val accent = colors.primary
     Column(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(13.dp))
-        .background(if (dark) Color(0xFF101414) else if (xiaomi) Color(0xFFEDEEF2) else Color(0xFFE4EFEB)).padding(10.dp),
+        .background(if (dark) Color(0xFF101414) else if (xiaomi) Color(0xFFEDEEF2) else colors.background).padding(10.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.fillMaxWidth(if (xiaomi) .55f else .35f).height(if (xiaomi) 8.dp else 5.dp)
             .background(if (dark) Color.White else Color(0xFF465454), CircleShape))

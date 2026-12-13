@@ -1,6 +1,8 @@
 package com.github.nrfr.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
@@ -35,6 +37,8 @@ internal fun Page(
 ) {
     val compact = LocalConfiguration.current.screenHeightDp < 480 ||
         WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val separateTitle = (miui && !compact) || (actions != null &&
+        LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 390)
     val buttons: @Composable () -> Unit = {
         if (footer != null) Row(
             Modifier.fillMaxWidth().padding(vertical = 12.dp).height(IntrinsicSize.Min),
@@ -49,7 +53,7 @@ internal fun Page(
                 if (back != null) IconButton(onClick = back) {
                     Icon(Icons.Default.ArrowBack, stringResource(R.string.back))
                 }
-                if (!miui || compact) Text(title, Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                if (!separateTitle) Text(title, Modifier.weight(1f), fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
                 else Spacer(Modifier.weight(1f))
                 actions?.invoke(this)
                 if (settings != null) IconButton(onClick = settings) {
@@ -57,8 +61,9 @@ internal fun Page(
                 }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
-                if (miui && !compact) Text(title, Modifier.padding(start = 6.dp, bottom = 16.dp),
-                    fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Medium)
+                if (separateTitle) Text(title, Modifier.padding(start = 6.dp, bottom = 16.dp),
+                    fontSize = if (miui) 34.sp else 26.sp, lineHeight = 40.sp,
+                    fontWeight = if (miui) FontWeight.Medium else FontWeight.Bold)
                 body()
                 if (compact) buttons()
             }
@@ -109,8 +114,10 @@ internal fun Item(
             selected != null -> if (miui) {
                 if (selected) Icon(Icons.Default.Check, null, tint = colors.primary)
             } else RadioButton(selected, onClick = null)
-            expanded != null -> Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                null, tint = colors.onSurfaceVariant)
+            expanded != null -> {
+                val angle by animateFloatAsState(if (expanded) 180f else 0f, label = "picker")
+                Icon(Icons.Default.KeyboardArrowDown, null, Modifier.rotate(angle), tint = ink)
+            }
             else -> Icon(Icons.Default.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
         }
     }

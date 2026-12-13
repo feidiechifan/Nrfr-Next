@@ -1,5 +1,6 @@
 package com.github.nrfr.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
@@ -111,7 +112,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     if (!visible) return
     val card = simCards.find { it.subId == subId }
     val country = selectedCountryCode.takeIf { it.length == 2 }
-    val carrier = if (selectedCarrier?.region == "") customCarrierName.ifEmpty { null }
+    val carrier = if (selectedCarrier?.region == "") customCarrierName.takeIf { it.isNotBlank() }
         else selectedCarrier?.displayName
     val locale = LocalConfiguration.current.locales[0]
     fun region(code: String) = Locale("", code).getDisplayCountry(locale)
@@ -153,11 +154,25 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
             if (simCards.isEmpty()) return@Page
         }
         if (failure != null || simCards.isEmpty()) {
-            Text(stringResource(failure ?: R.string.no_sim), Modifier.padding(vertical = 12.dp), color = colors.error)
+            Surface(shape = RoundedCornerShape(if (miui) 20.dp else 28.dp), color = colors.surface) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.Lock, null, tint = colors.primary)
+                    Text(mode.name, style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(failure ?: R.string.no_sim), color = colors.onSurface)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
             Action(stringResource(R.string.retry), Modifier.fillMaxWidth()) { refresh() }
-            if (simCards.isEmpty()) return@Page
+            if (simCards.isEmpty()) {
+                if (mode == PermissionMode.Root && failure != null) {
+                    TextButton({ onMode(PermissionMode.Shizuku) }, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.compat))
+                    }
+                }
+                return@Page
+            }
         }
-        SimPanel(card, simCards, !busy) { subId = it.subId }
+        SimPanel(card, simCards, !busy) { subId = it.subId; notice = null; failure = null }
         notice?.let { message ->
             Text(stringResource(message), Modifier.padding(start = 10.dp, end = 10.dp, top = 14.dp),
                 color = colors.primary, style = MaterialTheme.typography.bodyMedium)
@@ -253,7 +268,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
     val title = card?.let { "SIM ${it.slot}  ·  ${it.carrierName}" } ?: stringResource(R.string.select_sim)
     val ink = colors.onSurface
     BoxWithConstraints {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
+        Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
             .background(colors.surface)
             .clickable(enabled = enabled) { expanded = !expanded }.padding(if (miui) 20.dp else 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -265,7 +280,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
                 Icon(if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null, tint = ink)
             }
             if (miui) Divider(Modifier.padding(vertical = 16.dp), color = colors.surfaceVariant)
-            else Spacer(Modifier.height(28.dp))
+            else Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(stringResource(R.string.current), color = ink.copy(alpha = .78f), fontSize = 14.sp)
@@ -278,7 +293,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
                         fontWeight = FontWeight.Bold)
                     if (carrier != null) Text(carrier, color = ink, fontSize = 16.sp)
                 }
-                if (!miui) SimBadge()
+                if (!miui && this@BoxWithConstraints.maxWidth > 300.dp && LocalConfiguration.current.fontScale < 1.4f) SimBadge()
             }
         }
         DropdownMenu(expanded, { expanded = false }, Modifier.width(maxWidth)) {
@@ -326,11 +341,13 @@ private fun SimBadge() {
 private fun errorMessage(e: Throwable, mode: PermissionMode): Int {
     val detail = e.message.orEmpty()
     return when {
-        e is LinkageError || "NoSuchMethod" in detail -> R.string.unsupported
+        e is LinkageError || "NoSuchMethod" in detail || "AbstractMethodError" in detail || "NoSuchField" in detail -> R.string.unsupported
         e is java.util.concurrent.TimeoutException || "超时" in detail -> R.string.timeout
         "服务不可用" in detail -> R.string.unavailable
         "无法读取" in detail -> R.string.cannot_read
         "请填写" in detail -> R.string.invalid
+        "cannot be invoked by shell" in detail -> R.string.shell_denied
+        e is SecurityException || detail.startsWith("SecurityException:") -> R.string.service_denied
         mode == PermissionMode.Shizuku -> R.string.shizuku_error
         e is java.io.IOException || "su" in detail || "Root 响应" in detail -> R.string.root_error
         else -> R.string.operation_error
