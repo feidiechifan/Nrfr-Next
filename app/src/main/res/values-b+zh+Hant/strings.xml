@@ -93,4 +93,15 @@
     <string name="clear_input">清空</string>
     <string name="search_options">搜尋</string>
     <string name="no_options">沒有符合項目</string>
+    <string name="startup_behavior">啟動行為</string>
+    <string name="default_sim_one">預設 SIM 1</string>
+    <string name="default_sim_two">預設 SIM 2</string>
+    <string name="last_sim">記住上次使用</string>
+    <string name="ask_sim">每次詢問</string>
+    <string name="slot_missing">所選卡槽無法使用，請重新選擇。</string>
+    <string name="slot_fallback">首選卡槽無法使用，已選擇 SIM %1$d。</string>
+    <string name="first_hint">優先選卡一，無法使用時選卡二</string>
+    <string name="second_hint">優先選卡二，無法使用時選卡一</string>
+    <string name="last_hint">啟動時選取上次使用的卡槽</string>
+    <string name="ask_hint">啟動時不預選，由你手動選卡</string>
 </resources>

@@ -93,4 +93,15 @@
     <string name="clear_input">Clear</string>
     <string name="search_options">Search</string>
     <string name="no_options">No matches</string>
+    <string name="startup_behavior">Startup behavior</string>
+    <string name="default_sim_one">Default to SIM 1</string>
+    <string name="default_sim_two">Default to SIM 2</string>
+    <string name="last_sim">Remember last SIM</string>
+    <string name="ask_sim">Ask every time</string>
+    <string name="slot_missing">SIM unavailable. Select again.</string>
+    <string name="slot_fallback">Preferred SIM unavailable. Selected SIM %1$d.</string>
+    <string name="first_hint">Select SIM 1, or SIM 2 if unavailable.</string>
+    <string name="second_hint">Select SIM 2, or SIM 1 if unavailable.</string>
+    <string name="last_hint">Select the last SIM slot you used.</string>
+    <string name="ask_hint">Choose a SIM manually each time.</string>
 </resources>

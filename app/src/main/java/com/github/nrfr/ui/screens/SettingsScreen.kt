@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
+import com.github.nrfr.data.Startup
+import com.github.nrfr.data.StartupPreferences
 import com.github.nrfr.ui.Language
 import com.github.nrfr.ui.theme.*
 import android.os.Build
@@ -50,6 +52,18 @@ fun SettingsScreen(language: Language, onLanguage: (Language) -> Unit, onStyle: 
         }
         AppearanceControls(appearance, update)
         Personal(appearance, update)
+        Heading(stringResource(R.string.startup_behavior))
+        val context = LocalContext.current
+        val startup = remember { StartupPreferences(context.applicationContext) }
+        var selected by remember { mutableStateOf(startup.mode) }
+        Group {
+            Startup.entries.forEach { option ->
+                Item(stringResource(option.label), stringResource(option.hint), selected = selected == option) {
+                    startup.mode = option
+                    selected = option
+                }
+            }
+        }
         Heading(stringResource(R.string.language))
         Group {
             Language.entries.forEach { choice ->
@@ -199,7 +213,8 @@ private fun Modifier.selectableChoice(checked: Boolean, action: () -> Unit) =
 @Composable
 private fun Options(labels: List<String>, index: Int, columns: Int, choose: (Int) -> Unit) {
     labels.indices.toList().chunked(columns).forEach { group ->
-        Row(Modifier.fillMaxWidth().padding(if (miui) 6.dp else 2.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (miui) 18.dp else 2.dp,
+            vertical = if (miui) 6.dp else 2.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             group.forEach { i ->
                 val active = index == i
                 Box(Modifier.weight(1f).clip(if (miui) RoundedCornerShape(10.dp) else RoundedCornerShape(24.dp))
@@ -221,9 +236,11 @@ private fun Personal(value: Appearance, update: (Appearance) -> Unit) {
     val aliases = remember { listOf("ClassicIcon", "NextIcon").map { ComponentName(context.packageName, "com.github.nrfr.$it") } }
     var icon by remember { mutableIntStateOf(if (pm.getComponentEnabledSetting(aliases.first()) ==
         PackageManager.COMPONENT_ENABLED_STATE_ENABLED) 0 else 1) }
+    val labelPadding = if (miui) Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp)
+        else Modifier.padding(start = 12.dp, top = 10.dp)
     Heading(stringResource(R.string.personal))
     Group {
-        Text(stringResource(R.string.launcher), Modifier.padding(start = 12.dp, top = 10.dp))
+        Text(stringResource(R.string.launcher), labelPadding)
         Options(listOf("NRFR", stringResource(R.string.art)), icon, 2) { next ->
             if (icon != next) runCatching {
                 // Enable first on older devices so a launcher entry always exists.
@@ -239,10 +256,10 @@ private fun Personal(value: Appearance, update: (Appearance) -> Unit) {
                 icon = next
             }.onFailure { android.widget.Toast.makeText(context, R.string.icon_fail, android.widget.Toast.LENGTH_SHORT).show() }
         }
-        Text(stringResource(R.string.badge), Modifier.padding(start = 12.dp, top = 10.dp))
+        Text(stringResource(R.string.badge), labelPadding)
         Options(listOf("SIM", stringResource(R.string.art), stringResource(R.string.plain)), value.badge, 3) {
             update(value.copy(badge = it))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(if (miui) 8.dp else 6.dp))
     }
 }

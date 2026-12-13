@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
+import com.github.nrfr.data.StartupPreferences
 import com.github.nrfr.ui.theme.LocalAppearance
 import androidx.compose.ui.res.painterResource
 import com.github.nrfr.data.Profile
@@ -60,10 +61,16 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     var notice by remember { mutableStateOf<Int?>(null) }
     var failure by remember { mutableStateOf<Int?>(null) }
 
+    val startup = remember(app) { StartupPreferences(app) }
+    var initial by rememberSaveable { mutableStateOf(true) }
+    var fallback by remember { mutableStateOf<Int?>(null) }
+    var choosing by remember { mutableStateOf(false) }
     val profiles = remember(app) { Profiles(app) }
-    fun refresh(target: SimCardInfo? = null, requested: Profile? = null) {
+    fun refresh(target: SimCardInfo? = null, requested: Profile? = null,
+                openPicker: Boolean = false, pick: SimCardInfo? = null) {
         if (busy) return
         busy = true
+        fallback = null
         failure = null
         notice = null
         scope.launch {
@@ -93,8 +100,31 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                     return@launch
                 }
                 simCards = result
-                if (simCards.none { it.subId == subId }) subId = null
+                if (result.none { it.subId == subId }) subId = null
+                if (result.isEmpty()) initial = true
+                if (initial && result.isNotEmpty()) {
+                    val modeAtLaunch = startup.mode
+                    val last = startup.last
+                    val selected = modeAtLaunch.resolve(result, last)
+                    subId = selected?.subId
+                    if (selected != null && modeAtLaunch.preferred(last)?.let { it != selected.slot } == true) {
+                        fallback = selected.slot
+                    }
+                    initial = false
+                }
+                if (openPicker && result.isNotEmpty()) choosing = true
+                if (pick != null && result.isNotEmpty()) {
+                    val selected = result.find { it.slot == pick.slot && it.subId == pick.subId }
+                    if (selected == null) {
+                        subId = null
+                        notice = R.string.slot_missing
+                    } else {
+                        subId = selected.subId
+                        startup.last = selected.slot
+                    }
+                }
                 if (target != null) {
+                    startup.last = target.slot
                     clearDraft()
                     if (requested != null) {
                         profiles.record(target.slot, Profile.from(result.first { it.subId == target.subId }))
@@ -110,6 +140,27 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                 failure = errorMessage(e, mode)
             } finally {
                 busy = false
+            }
+        }
+    }
+    // Check live slot IDs without spawning su twice for every picker interaction.
+    fun choose(pick: SimCardInfo? = null) {
+        if (busy) return
+        scope.launch {
+            val unchanged = withContext(Dispatchers.IO) {
+                try { manager.sameSubscriptions(simCards) }
+                catch (_: Exception) { false }
+                catch (_: LinkageError) { false }
+            }
+            if (busy) return@launch
+            if (!unchanged) refresh(openPicker = pick == null, pick = pick)
+            else if (pick == null) choosing = true
+            else {
+                subId = pick.subId
+                startup.last = pick.slot
+                fallback = null
+                notice = null
+                failure = null
             }
         }
     }
@@ -171,7 +222,13 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                 return@Page
             }
         }
-        SimPanel(card, simCards, !busy) { subId = it.subId; notice = null; failure = null }
+        SimPanel(card, simCards, !busy, choosing,
+            open = { choose() }, dismiss = { choosing = false },
+            select = { choose(it) })
+        fallback?.let {
+            Text(stringResource(R.string.slot_fallback, it), Modifier.padding(10.dp),
+                color = colors.primary, style = MaterialTheme.typography.bodyMedium)
+        }
         notice?.let { message ->
             Text(stringResource(message), Modifier.padding(start = 10.dp, end = 10.dp, top = 14.dp),
                 color = colors.primary, style = MaterialTheme.typography.bodyMedium)
@@ -197,8 +254,8 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
 }
 
 @Composable
-private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Boolean, select: (SimCardInfo) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
+private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Boolean,
+                     expanded: Boolean, open: () -> Unit, dismiss: () -> Unit, select: (SimCardInfo) -> Unit) {
     val country = card?.currentConfig?.get("国家码")?.uppercase()
     val carrier = card?.currentConfig?.get("运营商名称")
     val title = card?.let { "SIM ${it.slot}  ·  ${it.carrierName}" } ?: stringResource(R.string.select_sim)
@@ -208,7 +265,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
     BoxWithConstraints {
         Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
             .background(colors.primaryContainer)
-            .clickable(enabled = enabled) { expanded = !expanded }
+            .clickable(enabled = enabled) { if (expanded) dismiss() else open() }
             .padding(horizontal = if (miui) 15.dp else 20.dp, vertical = if (miui) 14.dp else 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = ink,
@@ -241,7 +298,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
                 }
             }
         }
-        DropdownMenu(expanded, { expanded = false }, Modifier.width(maxWidth)) {
+        DropdownMenu(expanded, dismiss, Modifier.width(maxWidth)) {
             cards.forEach { sim ->
                 DropdownMenuItem(text = {
                     Column(Modifier.padding(vertical = 6.dp)) {
@@ -253,7 +310,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
                     }
                 }, trailingIcon = {
                     if (sim.subId == card?.subId) Icon(Icons.Default.Check, null, tint = colors.primary)
-                }, onClick = { select(sim); expanded = false })
+                }, onClick = { dismiss(); select(sim) })
             }
         }
     }

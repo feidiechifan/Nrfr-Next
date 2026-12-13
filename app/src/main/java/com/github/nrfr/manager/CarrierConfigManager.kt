@@ -23,13 +23,18 @@ class CarrierConfigManager(private val context: Context, private val mode: Permi
         }
     }
 
+    private fun subscriptions() = (0..1).mapNotNull { slot ->
+        SubscriptionManager.getSubId(slot)?.firstOrNull()?.takeIf {
+            if (android.os.Build.VERSION.SDK_INT >= 29) SubscriptionManager.isValidSubscriptionId(it)
+            else it >= 0
+        }?.let { slot + 1 to it }
+    }
+
+    fun sameSubscriptions(cards: List<SimCardInfo>) =
+        subscriptions() == cards.map { it.slot to it.subId }
+
     fun getSimCards(): List<SimCardInfo> {
-        val subscriptions = (0..1).mapNotNull { slot ->
-            SubscriptionManager.getSubId(slot)?.firstOrNull()?.takeIf {
-                if (android.os.Build.VERSION.SDK_INT >= 29) SubscriptionManager.isValidSubscriptionId(it)
-                else it >= 0
-            }?.let { slot + 1 to it }
-        }
+        val subscriptions = subscriptions()
         val configs = execute(JSONObject().put("read", JSONArray(subscriptions.map { it.second })))
         val phone = context.getSystemService(TelephonyManager::class.java)
         return subscriptions.map { (slot, id) ->

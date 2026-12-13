@@ -87,7 +87,7 @@ internal fun Item(
     expanded: Boolean? = null, onClick: (() -> Unit)? = null
 ) {
     val config = LocalConfiguration.current
-    val inline = miui && config.screenWidthDp / config.fontScale >= 370
+    val inline = selected == null && miui && config.screenWidthDp / config.fontScale >= 370
     val active = selected == true || expanded == true
     val bg by animateColorAsState(if (miui) colors.surface else if (active) colors.primaryContainer
         else colors.surfaceVariant, label = "row")
@@ -101,7 +101,9 @@ internal fun Item(
         if (icon != null && !miui) Icon(icon, null, tint = ink)
         Column(Modifier.weight(1f)) {
             Text(label, fontSize = 16.sp, color = ink, fontWeight = if (miui) FontWeight.Normal else FontWeight.Medium)
-            if (!inline && value.isNotEmpty()) Text(value, color = colors.onSurfaceVariant, fontSize = 14.sp)
+            if (!inline && value.isNotEmpty()) Text(value, color = colors.onSurfaceVariant,
+                fontSize = if (selected == null) 14.sp else 13.sp,
+                lineHeight = if (selected == null) 24.sp else 18.sp)
         }
         if (inline && value.isNotEmpty()) Text(value, Modifier.weight(1f), textAlign = TextAlign.End,
             color = colors.onSurfaceVariant, fontSize = 14.sp)

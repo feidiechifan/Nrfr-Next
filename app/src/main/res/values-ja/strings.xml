@@ -93,4 +93,15 @@
     <string name="clear_input">クリア</string>
     <string name="search_options">検索</string>
     <string name="no_options">該当なし</string>
+    <string name="startup_behavior">起動時の動作</string>
+    <string name="default_sim_one">SIM 1 を優先</string>
+    <string name="default_sim_two">SIM 2 を優先</string>
+    <string name="last_sim">前回の SIM を使用</string>
+    <string name="ask_sim">毎回確認</string>
+    <string name="slot_missing">選択した SIM が利用できません。選び直してください。</string>
+    <string name="slot_fallback">優先 SIM が利用できないため SIM %1$d を選択しました。</string>
+    <string name="first_hint">SIM 1 が使えない場合は SIM 2 を選択</string>
+    <string name="second_hint">SIM 2 が使えない場合は SIM 1 を選択</string>
+    <string name="last_hint">前回使用した SIM スロットを選択</string>
+    <string name="ask_hint">起動するたびに手動で SIM を選択</string>
 </resources>
