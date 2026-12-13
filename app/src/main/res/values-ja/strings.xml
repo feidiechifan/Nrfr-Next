@@ -44,7 +44,7 @@
     <string name="operation_error">操作に失敗しました。設定を再読み込みして確認してください。</string>
     <string name="favorites">SIM %1$d のお気に入り</string>
     <string name="add_profile">追加</string>
-    <string name="profile_help">選択した内容または現在の設定を保存し、タップで適用できます。</string>
+    <string name="profile_help">前回適用できた設定を初期値にします。履歴がない場合は現在の設定を使います。</string>
     <string name="profile_fields">空欄の項目は変更しません。</string>
     <string name="manage">お気に入りを管理</string>
     <string name="edit">編集</string>
@@ -90,4 +90,7 @@
     <string name="red">赤</string>
     <string name="mono">白黒</string>
     <string name="icon_fail">変更できませんでした</string>
+    <string name="clear_input">クリア</string>
+    <string name="search_options">検索</string>
+    <string name="no_options">該当なし</string>
 </resources>

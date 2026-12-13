@@ -44,7 +44,7 @@
     <string name="operation_error">Operation failed. Read the settings again and verify them.</string>
     <string name="favorites">SIM %1$d favorites</string>
     <string name="add_profile">Add favorite</string>
-    <string name="profile_help">Save a selection or the current settings. Tap a favorite to apply it.</string>
+    <string name="profile_help">New favorites start with the last successfully applied settings, or the current settings if there is no history.</string>
     <string name="profile_fields">Blank fields stay unchanged.</string>
     <string name="manage">Manage favorite</string>
     <string name="edit">Edit favorite</string>
@@ -90,4 +90,7 @@
     <string name="red">Red</string>
     <string name="mono">Monochrome</string>
     <string name="icon_fail">Could not change icon</string>
+    <string name="clear_input">Clear</string>
+    <string name="search_options">Search</string>
+    <string name="no_options">No matches</string>
 </resources>

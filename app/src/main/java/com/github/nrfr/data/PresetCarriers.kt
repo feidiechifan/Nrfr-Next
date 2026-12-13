@@ -7,6 +7,20 @@ object PresetCarriers {
         val region: String
     )
 
+    fun forCountry(code: String) = presets.filter {
+        it.region.isNotEmpty() && (code.isEmpty() || it.region.equals(code, true))
+    }
+
+    fun changeCountry(value: Profile, code: String): Profile {
+        if (value.country == code || code.isEmpty()) return value.copy(country = code)
+        // Preserve custom values and names present in multiple markets.
+        val known = presets.filter {
+            it.region.isNotEmpty() && (it.displayName.equals(value.carrier, true) || it.name.equals(value.carrier, true))
+        }
+        val keep = known.isEmpty() || known.any { it.region.equals(code, true) }
+        return value.copy(country = code, carrier = if (keep) value.carrier else "")
+    }
+
     val presets = listOf(
         // 中国大陆运营商
         CarrierPreset("中国移动", "China Mobile", "CN"),

@@ -4,10 +4,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -17,16 +13,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
 import com.github.nrfr.ui.theme.LocalAppearance
 import androidx.compose.ui.res.painterResource
-import com.github.nrfr.data.CountryPresets
 import com.github.nrfr.data.Profile
 import com.github.nrfr.data.Profiles
 import com.github.nrfr.data.PresetCarriers
@@ -40,13 +37,21 @@ import java.util.Locale
 fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings: () -> Unit, visible: Boolean) {
     val context = LocalContext.current
     var subId by rememberSaveable { mutableStateOf<Int?>(null) }
-    var selectedCountryCode by rememberSaveable { mutableStateOf("") }
-    var customCountryCode by rememberSaveable { mutableStateOf("") }
-    var isCustomCountryCode by rememberSaveable { mutableStateOf(false) }
-    var carrierIndex by rememberSaveable { mutableStateOf(-1) }
-    val selectedCarrier = PresetCarriers.presets.getOrNull(carrierIndex)
-    var customCarrierName by rememberSaveable { mutableStateOf("") }
-    val focus = LocalFocusManager.current
+    var draft by remember { mutableStateOf(Profile("", "")) }
+    var resetFields by remember { mutableIntStateOf(0) }
+    fun clearDraft() {
+        draft = Profile("", "")
+        resetFields++
+    }
+    LaunchedEffect(visible, subId) { clearDraft() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) clearDraft()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     val app = context.applicationContext
     val manager = remember(app, mode) { CarrierConfigManager(app, mode) }
     val scope = rememberCoroutineScope()
@@ -68,15 +73,18 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                     fun selected(cards: List<SimCardInfo>) = cards.find {
                         it.slot == target.slot && it.subId == target.subId
                     }
-                    if (selected(manager.getSimCards()) == null) return@withContext null
+                    val before = selected(manager.getSimCards()) ?: return@withContext null
                     if (requested == null) manager.resetCarrierConfig(target.subId)
                     else manager.setCarrierConfig(target.subId, requested.country, requested.carrier)
                     // The telephony service applies changes asynchronously. Retry reads only.
-                    repeat(4) {
+                    repeat(4) { attempt ->
                         delay(350)
                         val cards = manager.getSimCards()
                         val observed = selected(cards) ?: return@withContext null
-                        if (requested == null || requested.matches(observed)) return@withContext cards
+                        if (requested == null) {
+                            // A reset has no known target values. Allow the service to drop stale overrides.
+                            if (observed.currentConfig != before.currentConfig || attempt == 3) return@withContext cards
+                        } else if (requested.matches(observed)) return@withContext cards
                     }
                     null
                 }
@@ -87,15 +95,11 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                 simCards = result
                 if (simCards.none { it.subId == subId }) subId = null
                 if (target != null) {
+                    clearDraft()
                     if (requested != null) {
-                        profiles.record(target.slot, requested)
+                        profiles.record(target.slot, Profile.from(result.first { it.subId == target.subId }))
                         notice = R.string.verified
                     } else {
-                        selectedCountryCode = ""
-                        isCustomCountryCode = false
-                        customCountryCode = ""
-                        carrierIndex = -1
-                        customCarrierName = ""
                         notice = R.string.reset_submitted
                     }
                 }
@@ -113,14 +117,6 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
 
     if (!visible) return
     val card = simCards.find { it.subId == subId }
-    val country = selectedCountryCode.takeIf { it.length == 2 }
-    val carrier = if (selectedCarrier?.region == "") customCarrierName.takeIf { it.isNotBlank() }
-        else selectedCarrier?.displayName
-    val locale = LocalConfiguration.current.locales[0]
-    fun region(code: String) = Locale("", code).getDisplayCountry(locale)
-    fun carrierLabel(item: PresetCarriers.CarrierPreset): String =
-        localizedCarrier(context, item, locale)
-
     Page(stringResource(R.string.app_name), settings = if (busy) null else settings, actions = {
         var expanded by remember { mutableStateOf(false) }
         Box {
@@ -146,8 +142,8 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                 if (card != null) refresh(card)
             }
             Action(stringResource(R.string.save), Modifier.weight(if (miui) 1f else 1.35f).fillMaxHeight(),
-                !busy && card != null && (country != null || carrier != null)) {
-                if (card != null) refresh(card, Profile(country.orEmpty(), carrier.orEmpty()))
+                !busy && card != null && draft.valid) {
+                if (card != null) refresh(card, draft)
             }
         }
     }) {
@@ -181,85 +177,22 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                 color = colors.primary, style = MaterialTheme.typography.bodyMedium)
         }
         if (card != null) {
-            Favorites(profiles, card, Profile(selectedCountryCode, carrier.orEmpty()), busy) { refresh(card, it) }
+            Favorites(profiles, card, busy) { refresh(card, it) }
         }
         if (busy) return@Page
-        if (!miui) Heading(stringResource(R.string.overrides)) else Spacer(Modifier.height(12.dp))
-        Group {
-            Picker(stringResource(R.string.country), when {
-                isCustomCountryCode -> stringResource(R.string.custom)
-                country != null -> "${region(country)} ($country)"
-                else -> stringResource(R.string.pick_country)
-            }, Icons.Default.Place) { close ->
-                DropdownMenuItem(text = { Text(stringResource(R.string.custom_country)) }, onClick = {
-                    isCustomCountryCode = true
-                    selectedCountryCode = customCountryCode
-                    close()
-                })
-                CountryPresets.countries.forEach { item ->
-                    DropdownMenuItem(text = { Text("${region(item.code)} (${item.code})") }, onClick = {
-                        selectedCountryCode = item.code
-                        isCustomCountryCode = false
-                        close()
-                    })
-                }
-            }
-            if (isCustomCountryCode) {
-                OutlinedTextField(customCountryCode, {
-                    if (it.length <= 2 && it.all { c -> c in 'a'..'z' || c in 'A'..'Z' }) {
-                        customCountryCode = it.uppercase()
-                        selectedCountryCode = customCountryCode
-                    }
-                }, Modifier.fillMaxWidth().padding(12.dp), singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    label = { Text(stringResource(R.string.custom_country)) }, placeholder = { Text("JP") })
-            }
-            Picker(stringResource(R.string.carrier), selectedCarrier?.let(::carrierLabel)
-                ?: stringResource(R.string.pick_carrier), Icons.Default.Phone) { close ->
-                val choices = PresetCarriers.presets
-                fun choose(index: Int) {
-                    carrierIndex = index
-                    customCarrierName = choices[index].displayName
-                    close()
-                }
-                val custom = choices.indexOfFirst { it.region.isEmpty() }
-                DropdownMenuItem(text = { Text(stringResource(R.string.custom_carrier)) }, onClick = { choose(custom) })
-                choices.forEachIndexed { index, preset ->
-                    if (index != custom) {
-                        if (choices.getOrNull(index - 1)?.region != preset.region) {
-                            Text(region(preset.region), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                color = colors.primary, fontWeight = FontWeight.Bold)
-                        }
-                        DropdownMenuItem(text = { Text(carrierLabel(preset)) }, onClick = { choose(index) })
-                    }
-                }
-            }
-            if (selectedCarrier?.region == "") {
-                OutlinedTextField(customCarrierName, { customCarrierName = it },
-                    Modifier.fillMaxWidth().padding(12.dp), singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    label = { Text(stringResource(R.string.custom_carrier)) })
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Heading(stringResource(R.string.overrides))
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { clearDraft() }) { Text(stringResource(R.string.clear_input)) }
+        }
+        key(subId, resetFields) {
+            ProfileFields(draft, allowCustom = true) {
+                draft = it
+                notice = null
             }
         }
         Text(stringResource(R.string.hint), Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Picker(label: String, value: String, icon: ImageVector,
-                   options: @Composable ColumnScope.(() -> Unit) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded, { expanded = it }) {
-        Box(Modifier.menuAnchor()) {
-            Item(label, value, icon = icon, expanded = expanded)
-        }
-        DropdownMenu(expanded, { expanded = false }, Modifier.exposedDropdownSize()) {
-            options { expanded = false }
-        }
     }
 }
 
@@ -366,7 +299,7 @@ private fun errorMessage(e: Throwable, mode: PermissionMode): Int {
     }
 }
 
-private fun localizedCarrier(context: android.content.Context, item: PresetCarriers.CarrierPreset, locale: Locale): String {
+internal fun localizedCarrier(context: android.content.Context, item: PresetCarriers.CarrierPreset, locale: Locale): String {
     if (item.region.isEmpty()) return context.getString(R.string.custom)
     if (locale.language != "zh") return if (item.name.any { it.code > 127 }) item.displayName else item.name
     if (locale.script != "Hant") return item.name

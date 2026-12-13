@@ -45,7 +45,7 @@
     <string name="operation_error">无法完成操作，请重新读取并检查配置。</string>
     <string name="favorites">SIM %1$d 常用配置</string>
     <string name="add_profile">添加常用</string>
-    <string name="profile_help">保存下方选择或当前配置，点卡片即可应用。</string>
+    <string name="profile_help">添加常用时默认载入最近成功应用的配置，没有记录时使用当前配置。</string>
     <string name="profile_fields">留空的字段不会修改。</string>
     <string name="manage">管理常用配置</string>
     <string name="edit">编辑配置</string>
@@ -91,4 +91,7 @@
     <string name="red">红色</string>
     <string name="mono">黑白</string>
     <string name="icon_fail">图标切换失败</string>
+    <string name="clear_input">清空</string>
+    <string name="search_options">搜索</string>
+    <string name="no_options">没有匹配项</string>
 </resources>
