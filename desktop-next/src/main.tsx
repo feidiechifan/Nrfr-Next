@@ -212,7 +212,7 @@ function App() {
   const updates = useRef(0);
   const [release, setRelease] = useState<Release>();
   const [retry, setRetry] = useState("");
-  async function task(op: string, id = current.current, direct=false) {
+  async function task(op: string, id = current.current) {
     setRetry("");
     const token = ++epoch.current;
     updates.current++;
@@ -230,7 +230,7 @@ function App() {
       const stage = new Channel<Message>();
       stage.onmessage = msg => { if (token === epoch.current) setBusy(msg); };
       const expected = status?.next ?? null;
-      const args = { op, direct, expected, target: op==="update" ? offerUpdate(expected,release) : null };
+      const args = { op, expected, target: op==="update" ? offerUpdate(expected,release) : null };
       const data = await invoke<Status>("action", { token, serial: id, args, stage });
       if (token !== epoch.current) return;
       setStatus(data);
@@ -439,7 +439,7 @@ function App() {
         ) : (
           translateError(error) || t(note || "使用 Shizuku 时，请在手机上选择该模式并允许授权。")
         )}
-        {!!retry && !busy && <button className="soft" onClick={()=>task(retry,current.current,true)}>{t("直连查询")}</button>}
+        {!!retry && !busy && <button className="soft" onClick={()=>task(retry)}>{t("重试")}</button>}
       </footer>
     </main>
   );

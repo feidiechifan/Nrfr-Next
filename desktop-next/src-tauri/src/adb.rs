@@ -3,7 +3,6 @@ use serde::Serialize;
 pub struct Request<'a> {
     pub resources: &'a Path,
     pub cache: &'a Path,
-    pub direct: bool,
     pub expected: Option<u32>,
     pub target: Option<String>,
     pub stage: &'a dyn Fn(&str),
@@ -556,7 +555,7 @@ impl Client {
                 let current = self
                     .installed(s, NEXT)?
                     .ok_or("安装状态已变化，请刷新后重试。")?;
-                let release = releases::latest(&releases::client(req.direct)?)?;
+                let release = releases::latest(&releases::client()?)?;
                 if req.expected != Some(current)
                     || req.target.as_ref() != Some(&release.android)
                     || current >= release.code
@@ -564,7 +563,7 @@ impl Client {
                     return Err("安装状态已变化，请刷新后重试。".into());
                 }
                 (req.stage)("正在下载并验证 APK");
-                let pkg = release.download(&releases::client(false)?, req.cache, || {
+                let pkg = release.download(&releases::client()?, req.cache, || {
                     if self.cancelled() {
                         Err(CANCEL.into())
                     } else {
@@ -656,7 +655,6 @@ mod tests {
                     Request {
                         resources: &base.join("resources"),
                         cache: &cache,
-                        direct: true,
                         expected,
                         target: online.clone(),
                         stage: &|s| println!("{s}"),

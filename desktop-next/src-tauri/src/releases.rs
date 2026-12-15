@@ -11,7 +11,7 @@ use std::{
 
 type Result<T> = std::result::Result<T, String>;
 const NETWORK: &str = "无法连接 GitHub，请检查网络或代理。";
-const LIMIT: &str = "GitHub 请求已限流，请稍后重试或尝试直连。";
+const LIMIT: &str = "GitHub 请求已限流，请稍后重试。";
 const INVALID: &str = "未找到匹配的正式发行包。";
 const BAD: &str = "APK 校验失败，请核对来源后重试。";
 const IO: &str = "无法写入下载缓存。";
@@ -160,8 +160,8 @@ fn select(rows: Vec<Row>) -> Result<Release> {
         .ok_or(INVALID.into())
 }
 
-pub fn client(direct: bool) -> Result<Client> {
-    let mut b = Client::builder()
+pub fn client() -> Result<Client> {
+    let b = Client::builder()
         .user_agent("Nrfr-Next-Desktop")
         .https_only(true)
         .connect_timeout(Duration::from_secs(10))
@@ -183,9 +183,6 @@ pub fn client(direct: bool) -> Result<Client> {
                 a.stop()
             }
         }));
-    if direct {
-        b = b.no_proxy()
-    }
     b.build().map_err(|_| NETWORK.into())
 }
 fn latest_manifest(c: &Client) -> Result<Release> {
@@ -281,14 +278,11 @@ fn trusted(url: &reqwest::Url) -> bool {
                 || h == "github-production-user-asset-6210df.s3.amazonaws.com"
         })
 }
-pub fn image(source: &str, direct: bool) -> Result<Vec<u8>> {
+pub fn image(source: &str) -> Result<Vec<u8>> {
     let mut url = reqwest::Url::parse(source).map_err(|_| INVALID)?;
-    let mut builder = Client::builder()
+    let builder = Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(12));
-    if direct {
-        builder = builder.no_proxy();
-    }
     let c = builder.build().map_err(|_| NETWORK)?;
     for _ in 0..5 {
         if !trusted(&url) {
@@ -523,7 +517,7 @@ mod tests {
     #[test]
     #[ignore = "live notes"]
     fn real_notes() {
-        let c = client(true).unwrap();
+        let c = client().unwrap();
         let rel = latest(&c).unwrap();
         let body = notes(&c, &rel.version).unwrap();
         assert!(body.contains("## English") && !body.contains("nrfr-manifest"));
@@ -534,18 +528,16 @@ mod tests {
             .split('"')
             .next()
             .unwrap();
-        assert!(image(url, false).unwrap().len() > 1000);
+        assert!(image(url).unwrap().len() > 1000);
     }
     #[test]
     #[ignore = "live public downloads"]
     fn live() {
-        let c = client(std::env::var_os("DIRECT").is_some()).unwrap();
+        let c = client().unwrap();
         let mut r = latest(&c).unwrap();
         println!("Desktop {} / Android {}", r.version, r.android);
         let dir = PathBuf::from(std::env::var_os("TEST_CACHE").unwrap());
-        let pkg = r
-            .download(&client(false).unwrap(), &dir, || Ok(()))
-            .unwrap();
+        let pkg = r.download(&client().unwrap(), &dir, || Ok(())).unwrap();
         println!("{} {}", pkg.code, pkg.hash);
         assert!(verify(std::fs::read(&pkg.path).unwrap(), SHI).is_err());
         r.hash = "0".repeat(64);

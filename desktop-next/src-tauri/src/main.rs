@@ -23,8 +23,8 @@ fn cancel(token: u64) {
     adb::cancel(token)
 }
 #[tauri::command]
-async fn desktop_update(direct: bool) -> Result<releases::Release, String> {
-    tauri::async_runtime::spawn_blocking(move || releases::latest(&releases::client(direct)?))
+async fn desktop_update() -> Result<releases::Release, String> {
+    tauri::async_runtime::spawn_blocking(move || releases::latest(&releases::client()?))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -32,7 +32,6 @@ async fn desktop_update(direct: bool) -> Result<releases::Release, String> {
 #[derive(serde::Deserialize)]
 struct ActionArgs {
     op: String,
-    direct: bool,
     expected: Option<u32>,
     target: Option<String>,
 }
@@ -68,7 +67,6 @@ async fn action(
             adb::Request {
                 resources: &resources,
                 cache: &cache,
-                direct: args.direct,
                 expected: args.expected,
                 target: args.target,
                 stage: &|msg| {
@@ -112,17 +110,15 @@ async fn open_release(version: String) -> Result<(), String> {
     launch(release_url(&version)?).await
 }
 #[tauri::command]
-async fn release_notes(version: String, direct: bool) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        releases::notes(&releases::client(direct)?, &version)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+async fn release_notes(version: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || releases::notes(&releases::client()?, &version))
+        .await
+        .map_err(|e| e.to_string())?
 }
 #[tauri::command]
-async fn note_image(url: String, direct: bool) -> Result<tauri::ipc::Response, String> {
+async fn note_image(url: String) -> Result<tauri::ipc::Response, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        releases::image(&url, direct).map(tauri::ipc::Response::new)
+        releases::image(&url).map(tauri::ipc::Response::new)
     })
     .await
     .map_err(|e| e.to_string())?

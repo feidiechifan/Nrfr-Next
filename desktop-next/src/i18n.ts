@@ -28,7 +28,6 @@ const messages = {
   "Shizuku 服务已启动。": ["Shizuku 服務已啟動。", "Shizuku is running.", "Shizuku が起動しました。"],
   "打开 Shizuku": ["開啟 Shizuku", "Open Shizuku", "Shizuku を開く"],
   "已打开 Shizuku。": ["已開啟 Shizuku。", "Opened Shizuku.", "Shizuku を開きました。"],
-  "直连查询": ["直接連線查詢", "Check without proxy", "プロキシなしで確認"],
   "重试": ["重試", "Retry", "再試行"],
   "跟随系统": ["系統預設","System default","システム設定"],
   "语言": ["語言","Language","言語"],
@@ -91,7 +90,7 @@ const messages = {
 } as const;
 const errors: Record<string, readonly [string,string,string]> = {
   "无法连接 GitHub，请检查网络或代理。": ["無法連線至 GitHub，請檢查網路或代理。", "Cannot reach GitHub. Check your network or proxy.", "GitHub に接続できません。ネットワークやプロキシを確認してください。"],
-  "GitHub 请求已限流，请稍后重试或尝试直连。": ["GitHub 請求次數已達上限，請稍後再試或直接連線。", "GitHub rate limit reached. Wait or check without a proxy.", "GitHub の利用制限に達しました。しばらく待つか直接接続してください。"],
+  "GitHub 请求已限流，请稍后重试。": ["GitHub 請求次數已達上限，請稍後再試。", "GitHub rate limit reached. Please try again later.", "GitHub の利用制限に達しました。しばらくしてから再試行してください。"],
   "未找到匹配的正式发行包。": ["找不到符合的正式發行套件。", "No matching stable package found.", "対応する正式版が見つかりません。"],
   "APK 校验失败，请核对来源后重试。": ["APK 驗證失敗，請核對來源後重試。", "APK verification failed. Check the source and retry.", "APK の検証に失敗しました。入手元を確認してください。"],
   "无法写入下载缓存。": ["無法寫入下載快取。", "Cannot write to the download cache.", "キャッシュに書き込めません。"],
