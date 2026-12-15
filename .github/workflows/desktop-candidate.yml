@@ -43,9 +43,10 @@ jobs:
           echo "$APK_SHA  next.apk" | sha256sum -c -
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 -o shizuku.apk https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk
           echo '6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f  shizuku.apk' | sha256sum -c -
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs next.apk > cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: d82b62137983e37b89b4e821ee24f071e78d5e0c4204125c5eede0f46f73b869' cert.txt
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then sdkmanager "build-tools;35.0.0"; fi
+          "$tools/apksigner" verify --verbose --print-certs next.apk | tee cert.txt
+          grep -Fix 'Signer #1 certificate SHA-256 digest: d82b62137983e37b89b4e821ee24f071e78d5e0c4204125c5eede0f46f73b869' cert.txt
           "$tools/aapt" dump badging next.apk > badging.txt
           python3 - <<'PY'
           import json,re
