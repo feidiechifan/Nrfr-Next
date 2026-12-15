@@ -35,8 +35,7 @@ jobs:
           cd inputs
           api="repos/$GITHUB_REPOSITORY/releases"
           gh api "$api/$DRAFT" > draft.json
-          version=$(node -p "require('../desktop-next/package.json').version")
-          jq -e --arg tag "v$version" '.draft and (.tag_name == $tag)' draft.json >/dev/null
+          jq -e '.draft == true' draft.json >/dev/null
           id=$(jq -er '[.assets[] | select(.name | test("^Nrfr-Next-Android-[0-9]+[.][0-9]+[.][0-9]+[.]apk$"))] | if length == 1 then .[0].id else error("Expected one APK") end' draft.json)
           gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > next.apk
           unset GH_TOKEN
@@ -54,6 +53,7 @@ jobs:
           match = re.match(r"package: name='(io\.github\.feidiechifan\.nrfrnext)' versionCode='(\d+)' versionName='(\d+\.\d+\.\d+)'",row)
           if not match: raise SystemExit("Unexpected package or Android version")
           app,code,v = match.groups()
+          assert json.load(open("draft.json"))["tag_name"] == f"v{v}"
           gradle = open("../app/build.gradle.kts",encoding="utf-8").read()
           assert re.search(r'versionName\s*=\s*"'+re.escape(v)+'"',gradle)
           assert re.search(r'versionCode\s*=\s*'+code+r'\b',gradle)
@@ -148,9 +148,8 @@ jobs:
           echo "$APK_SHA  inputs/next.apk" | sha256sum -c -
           android=$(jq -r '.elements[0].versionName' inputs/output-metadata.json)
           mv inputs/next.apk "packages/Nrfr-Next-Android-$android.apk"
-          version=$(jq -r .version desktop-next/package.json)
           echo "Draft" > notes.md
-          python3 scripts/release.py "$version" packages notes.md
+          python3 scripts/release.py "$android" packages notes.md
           cd packages
           sha256sum -c SHA256SUMS.txt
           sha256sum SHA256SUMS.txt
@@ -162,7 +161,7 @@ jobs:
           APK_SHA: ${{ inputs.apk_sha256 }}
         run: |
           set -euo pipefail
-          version=$(jq -r .version desktop-next/package.json)
+          version=$(jq -r .release packages/release-manifest.json)
           cd packages
           api="repos/$GITHUB_REPOSITORY/releases/$DRAFT"
           gh api "$api" > ../draft.json

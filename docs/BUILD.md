@@ -14,7 +14,7 @@
 
 ### 统一发布
 
-统一使用 Android 版本号，递增 versionCode，保持桌面端版本一致。即使助手功能未变，也要重新打包。以源码提交为目标创建标签为 `vX.Y.Z`、标题为 `Nrfr Next X.Y.Z` 的草稿，上传本地签名 APK。
+发行号跟随 Android，递增 versionCode。仅替换内置 APK 时重新打包，保留 Desktop 版本号。助手自身有改动时才更新其版本号。公共 Nefi 图片放在最前面，在每个语言标题（`## 简体中文`、`## English`、`## 日本語`）下分别使用 `### Android` 和 `### Desktop`。以源码提交为目标创建标签为 `vX.Y.Z`、标题为 `Nrfr Next X.Y.Z` 的草稿，上传本地签名 APK。
 
 手动运行 Native desktop candidates，输入草稿数字 ID 和本地 APK SHA-256。仅验证与收集任务使用写权限读取草稿和附加已验证文件，不上传签名材料。收集四个 candidate 产物到 APK 所在目录。在下方命令中替换版本、目录及说明文件。将生成的 release-body.md 全文填入草稿，保留隐藏清单，确认草稿中五个发行文件及两个校验文件齐全，核对提交和哈希后手动发布。
 
@@ -32,7 +32,7 @@ Keep the signed Android APK and the output metadata from the same build. For pre
 
 ### Unified releases
 
-Use the Android version for both apps. Increment versionCode and rebuild the assistant even when its code is unchanged. Target the source commit with a `vX.Y.Z` draft titled `Nrfr Next X.Y.Z` and attach the locally signed APK.
+Use the Android version for the release and increment versionCode. Rebuild the assistant with the new APK, but only bump Desktop when the assistant itself changes. Put the shared Nefi image first, then use `### Android` and `### Desktop` under each language heading (`## 简体中文`, `## English`, `## 日本語`). Target the source commit with a `vX.Y.Z` draft titled `Nrfr Next X.Y.Z` and attach the locally signed APK.
 
 Dispatch Native desktop candidates with the numeric draft ID and local APK SHA-256. Only verification and collection need write access to read the draft and attach verified files. Never upload signing credentials. Collect the four candidates beside the APK. Substitute the version, directory and notes below. Use the full generated release-body.md including its hidden manifest. Confirm the five binaries, JSON and checksum list are attached, check the commit and digests, then publish manually.
 
@@ -50,7 +50,7 @@ JDK 21 と Gradle 8.9 を別途インストールします。非公開 API の�
 
 ### 共通リリース
 
-Android 版のバージョンに統一し、versionCode を増やします。機能に変更がなくてもデスクトップ版を再ビルドします。対象コミットを指定し、タグ `vX.Y.Z`、タイトル `Nrfr Next X.Y.Z` で下書きを作成し、ローカルで署名した APK を添付します。
+リリース番号には Android 版のバージョンを使い、versionCode を増やします。同梱 APK の差し替えだけなら、Desktop のバージョンを据え置いて再ビルドします。アシスタント自体を変更した場合のみバージョンを上げます。共通の Nefi 画像を冒頭に置き、各言語の見出し（`## 简体中文`、`## English`、`## 日本語`）の下に `### Android` と `### Desktop` を設けます。対象コミットを指定し、タグ `vX.Y.Z`、タイトル `Nrfr Next X.Y.Z` で下書きを作成し、ローカルで署名した APK を添付します。
 
 下書きの数値 ID と APK の SHA-256 を指定して Native desktop candidates を手動実行します。下書きの読み取りと検証済みファイルの添付に限り、検証・収集ジョブで書き込み権限を使います。署名鍵やパスワードはアップロードしません。4 つの成果物を APK と同じディレクトリに置きます。以下の引数を置き換え、生成した release-body.md を非表示のマニフェストごと本文に使います。5 ファイルと JSON、チェックサム一覧が添付されていることを確認し、コミットとハッシュを確認して手動で公開します。
 

@@ -76,7 +76,7 @@ def main(release, folder, notes):
     android = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)[1]
     code = int(re.search(r'versionCode\s*=\s*(\d+)', gradle)[1])
     desktop = json.loads(Path('desktop-next/package.json').read_text())['version']
-    check(version(android) == version(desktop) == version(release), 'Match the Android release version')
+    check(version(desktop) <= version(android) == version(release), 'Match the Android release version')
     name = f'Nrfr-Next-Android-{android}.apk'
     apk = (root / name).read_bytes()
     files = {name: digest(apk)}

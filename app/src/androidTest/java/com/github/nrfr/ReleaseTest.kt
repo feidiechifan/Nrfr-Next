@@ -7,10 +7,10 @@ import org.junit.Test
 
 class ReleaseTest {
     @Test fun releaseChannelAndPersistence() {
-        fun row(v: String, a: String = v): JSONObject {
+        fun row(v: String, a: String = v, desktop: String = v): JSONObject {
             val name = "Nrfr-Next-Android-$a.apk"
             val m = JSONObject().put("release",v).put("android",a).put("versionCode",11)
-                .put("desktop",v).put("bundledAndroid",a).put("files",JSONObject().put(name,"a".repeat(64)))
+                .put("desktop",desktop).put("bundledAndroid",a).put("files",JSONObject().put(name,"a".repeat(64)))
             return JSONObject().put("tag_name","v$v").put("draft",false).put("prerelease",false)
                 .put("body","notes\n<!-- nrfr-manifest $m -->")
                 .put("assets",JSONArray().put(JSONObject().put("name",name))
@@ -23,6 +23,7 @@ class ReleaseTest {
         assertEquals(Release("2.0.0","notes","2.0.1"),result)
         assertFalse(versionKey(result.version)!! > versionKey("2.0.0")!!)
         assertEquals("2.10.0", androidRelease(rows.put(row("2.10.0")).put(row("2.9.0")))!!.version)
+        assertEquals("2.0.2", androidRelease(JSONArray().put(row("2.0.2", desktop = "2.0.1")))!!.version)
         assertNull(androidRelease(JSONArray()))
         val prefs = InstrumentationRegistry.getInstrumentation().context.getSharedPreferences("mock",0)
         prefs.edit().clear().commit()

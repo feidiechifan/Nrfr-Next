@@ -31,7 +31,7 @@ private fun candidate(row: JSONObject): Release? {
     val desktop = versionKey(m.getString("desktop")) ?: return null
     if (row.optString("tag_name") != "v$project" || m.opt("bundledAndroid") != android ||
         (m.opt("versionCode") as? Int ?: 0) <= 0 ||
-        (versionKey(android) ?: return null) > desktop || desktop > (versionKey(project) ?: return null)) return null
+        maxOf(versionKey(android) ?: return null, desktop) > (versionKey(project) ?: return null)) return null
     val name = "Nrfr-Next-Android-$android.apk"
     val hash = m.getJSONObject("files").getString(name)
     if (!Regex("[a-f0-9]{64}").matches(hash)) return null

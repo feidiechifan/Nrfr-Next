@@ -20,6 +20,7 @@ const MAX: u64 = 150 * 1024 * 1024;
 #[derive(Deserialize, Debug)]
 struct Row {
     tag_name: String,
+    published_at: Option<String>,
     draft: bool,
     prerelease: bool,
     body: Option<String>,
@@ -87,7 +88,7 @@ fn manifest(m: &serde_json::Value, row: Option<Row>) -> Option<Release> {
             .as_ref()
             .is_some_and(|r| r.tag_name != format!("v{project}"))
         || m["bundledAndroid"] != android
-        || key(android)? > key(version)?
+        || key(android)? > key(project)?
         || key(version)? > key(project)?
     {
         return None;
@@ -151,6 +152,7 @@ fn manifest(m: &serde_json::Value, row: Option<Row>) -> Option<Release> {
         hash: hash.into(),
     })
 }
+#[cfg(test)]
 fn select(rows: Vec<Row>) -> Result<Release> {
     rows.into_iter()
         .filter_map(candidate)
@@ -202,8 +204,40 @@ fn latest_manifest(c: &Client) -> Result<Release> {
 }
 
 pub fn latest(c: &Client) -> Result<Release> {
-    let mut rows = vec![];
-    for page in 1..=10 {
+    let url = format!(
+        "https://api.github.com/repos/{}/releases/latest",
+        crate::REPO.trim()
+    );
+    let res = c
+        .get(url)
+        .timeout(Duration::from_secs(18))
+        .send()
+        .map_err(|_| NETWORK)?;
+    match res.status().as_u16() {
+        403 | 429 => latest_manifest(c),
+        200 => candidate(serde_json::from_reader(res.take(2 * 1024 * 1024)).map_err(|_| INVALID)?)
+            .ok_or(INVALID.into()),
+        status => Err(format!("{NETWORK} · HTTP {status}")),
+    }
+}
+
+// Release notes belong to the first publication, even after APK-only repacks.
+fn publication(row: Row, version: &str) -> Option<(String, String)> {
+    let date = row.published_at.clone()?;
+    let body = row
+        .body
+        .as_ref()?
+        .split_once("<!-- nrfr-manifest ")?
+        .0
+        .trim()
+        .to_owned();
+    (candidate(row)?.version == version).then_some((date, body))
+}
+
+pub fn notes(c: &Client, version: &str) -> Result<String> {
+    key(version).ok_or(INVALID)?;
+    let mut first = None;
+    for page in 1.. {
         let url = format!(
             "https://api.github.com/repos/{}/releases?per_page=100&page={page}",
             crate::REPO.trim()
@@ -215,16 +249,73 @@ pub fn latest(c: &Client) -> Result<Release> {
             .map_err(|_| NETWORK)?;
         match res.status().as_u16() {
             200 => (),
-            403 | 429 => return latest_manifest(c),
+            403 | 429 => return Err(LIMIT.into()),
             status => return Err(format!("{NETWORK} · HTTP {status}")),
         }
-        let batch: Vec<Row> =
+        let rows: Vec<Row> =
             serde_json::from_reader(res.take(16 * 1024 * 1024)).map_err(|_| INVALID)?;
-        let count = batch.len();
-        rows.extend(batch);
-        if count < 100 {
-            return select(rows);
+        let last = rows.len() < 100;
+        first = rows
+            .into_iter()
+            .filter_map(|row| publication(row, version))
+            .chain(first)
+            .min_by(|a, b| a.0.cmp(&b.0));
+        if last {
+            break;
         }
+    }
+    first
+        .map(|(_, body)| body)
+        .filter(|s| !s.is_empty())
+        .ok_or("暂无版本公告".into())
+}
+
+fn trusted(url: &reqwest::Url) -> bool {
+    url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.host_str().is_some_and(|h| {
+            h == "github.com"
+                || h.ends_with(".githubusercontent.com")
+                || h == "github-production-user-asset-6210df.s3.amazonaws.com"
+        })
+}
+pub fn image(source: &str, direct: bool) -> Result<Vec<u8>> {
+    let mut url = reqwest::Url::parse(source).map_err(|_| INVALID)?;
+    let mut builder = Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(12));
+    if direct {
+        builder = builder.no_proxy();
+    }
+    let c = builder.build().map_err(|_| NETWORK)?;
+    for _ in 0..5 {
+        if !trusted(&url) {
+            return Err(INVALID.into());
+        }
+        let res = c.get(url.clone()).send().map_err(|_| NETWORK)?;
+        if res.status().is_redirection() {
+            let dest = res
+                .headers()
+                .get("location")
+                .and_then(|h| h.to_str().ok())
+                .ok_or(INVALID)?;
+            url = url.join(dest).map_err(|_| INVALID)?;
+            continue;
+        }
+        if res.status().as_u16() != 200 {
+            return Err(NETWORK.into());
+        }
+        let mut bytes = Vec::new();
+        const LIMIT: u64 = 6 * 1024 * 1024;
+        res.take(LIMIT + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| NETWORK)?;
+        if bytes.len() as u64 > LIMIT {
+            return Err(INVALID.into());
+        }
+        return Ok(bytes);
     }
     Err(INVALID.into())
 }
@@ -383,6 +474,7 @@ mod tests {
                 .collect();
             Row {
                 tag_name: format!("v{version}"),
+                published_at: Some("2026-12-15T00:00:00Z".into()),
                 draft,
                 prerelease: pre,
                 body: Some(format!("<!-- nrfr-manifest {m} -->")),
@@ -398,6 +490,51 @@ mod tests {
         .unwrap();
         assert_eq!(result.android, "2.10.0");
         assert_eq!(result.version, "2.10.0");
+        let repack = || {
+            let mut item = row("2.0.2", false, false);
+            item.body = Some(
+                item.body
+                    .unwrap()
+                    .replace(r#""desktop":"2.0.2""#, r#""desktop":"2.0.1""#)
+                    .replace("Desktop-2.0.2", "Desktop-2.0.1"),
+            );
+            for a in &mut item.assets {
+                a.name = a.name.replace("Desktop-2.0.2", "Desktop-2.0.1");
+            }
+            item.published_at = Some("2026-12-17T00:00:00Z".into());
+            item
+        };
+        let current = candidate(repack()).unwrap();
+        assert_eq!(current.version, "2.0.1");
+        assert_eq!(current.project, "2.0.2");
+        let mut original = row("2.0.1", false, false);
+        original.body = Some(format!("first\n{}", original.body.unwrap()));
+        let first = [repack(), original]
+            .into_iter()
+            .filter_map(|x| publication(x, "2.0.1"))
+            .min()
+            .unwrap();
+        assert_eq!(first.1, "first");
+        assert!(publication(row("2.0.1", true, false), "2.0.1").is_none());
+        assert!(!trusted(
+            &reqwest::Url::parse("https://github.com.evil.example/a").unwrap()
+        ));
+    }
+    #[test]
+    #[ignore = "live notes"]
+    fn real_notes() {
+        let c = client(true).unwrap();
+        let rel = latest(&c).unwrap();
+        let body = notes(&c, &rel.version).unwrap();
+        assert!(body.contains("## English") && !body.contains("nrfr-manifest"));
+        let url = body
+            .split_once("src=\"")
+            .unwrap()
+            .1
+            .split('"')
+            .next()
+            .unwrap();
+        assert!(image(url, false).unwrap().len() > 1000);
     }
     #[test]
     #[ignore = "live public downloads"]

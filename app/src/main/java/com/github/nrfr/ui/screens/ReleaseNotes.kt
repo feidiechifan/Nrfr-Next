@@ -29,15 +29,29 @@ private val section = Regex("""(?m)^##[ \t]+(简体中文|English|日本語)[ \t
 private val htmlImage = Regex("""(?i)<img\b[^>]*?\bsrc\s*=\s*["'](https://[^"'\s<>]+)["'][^>]*>""")
 private val parser = Parser.builder().build()
 
+private val component = Regex("""(?m)^###[ \t]+(Android|Desktop)[ \t]*$""")
+
+private fun androidPart(text: String): String {
+    val headings = component.findAll(text).toList()
+    if (headings.isEmpty()) return text
+    val index = headings.indexOfFirst { it.groupValues[1] == "Android" }
+    if (index < 0) return ""
+    val end = headings.getOrNull(index + 1)?.range?.first ?: text.length
+    return text.substring(headings[index].range.last + 1, end).trim().removeSuffix("---").trim()
+}
+
 internal fun localizedNotes(raw: String, language: String): String {
     val clean = raw.replace("\r", "").replace(Regex("(?s)<!--.*?(?:-->|$)"), "")
         .substringBefore("<p align=\"center\">")
         .replace(htmlImage) { "\n\n![](" + it.groupValues[1] + ")\n\n" }.trim()
     val headers = section.findAll(clean).toList()
-    if (headers.isEmpty()) return clean
+    if (headers.isEmpty()) {
+        val start = component.find(clean)?.range?.first ?: return clean
+        return (clean.take(start).trim() + "\n\n" + androidPart(clean)).trim()
+    }
     val parts = headers.mapIndexed { i, match ->
         val end = headers.getOrNull(i + 1)?.range?.first ?: clean.length
-        match.groupValues[1] to clean.substring(match.range.last + 1, end).trim().removeSuffix("---").trim()
+        match.groupValues[1] to androidPart(clean.substring(match.range.last + 1, end).trim().removeSuffix("---").trim())
     }.filter { it.second.isNotBlank() }.toMap()
     val name = when (language) { "zh" -> "简体中文"; "ja" -> "日本語"; else -> "English" }
     val body = parts[name] ?: parts["English"] ?: parts.values.firstOrNull().orEmpty()

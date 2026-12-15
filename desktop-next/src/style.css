@@ -318,16 +318,23 @@ header .version {
   border-radius: 22px;
 }
 .updates::backdrop { background: #091c3270; }
-.updates pre {
-  white-space: pre-wrap;
+.updates .notes img { display: block; max-width: 100%; max-height: 155px; margin: 0 auto; }
+.updates .notes a { color: var(--accent); text-decoration: underline; }
+.updates .notes :is(h4,p,ol,ul) { margin: 8px 0; }
+.updates .notes :is(ol,ul) { padding-inline-start: 22px; }
+.updates .notes {
+  margin-bottom: 14px;
+  padding-right: 8px;
+  text-align: left;
   overflow-wrap: anywhere;
   overflow: auto;
   max-height: 42vh;
-  font: inherit;
+  font-size: 14px;
   line-height: 1.6;
   user-select: text;
 }
-.updates div { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.updates .notes strong { font-size: inherit; letter-spacing: normal; }
+.updates > div:not(.notes) { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .updates .sub { color: var(--accent); background: var(--tint); }
 
 .language-picker {

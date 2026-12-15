@@ -28,7 +28,7 @@ Material 3 Expressive 与 Miuix 风格共用 Compose Material 3 组件和业务�
 
 ### 更新与联网
 
-两端每隔至少六小时自动检查 GitHub 正式发行清单，仅用红点提示，也可手动检查。Android 公告按应用语言显示，繁体中文使用简体中文公告。两端自身更新均由你前往 GitHub 下载。检查不会上传 SIM 信息、序列号或授权状态。
+两端每隔至少六小时自动检查 GitHub 正式发行清单，仅用红点提示，也可手动检查。两端按各自版本检查更新，按语言和组件显示公告。助手展示该版本首次发布时的公告，下载入口指向最新正式发行版，繁体中文使用简体中文公告。两端自身更新均由你前往 GitHub 下载。检查不会上传 SIM 信息、序列号或授权状态。
 
 手机已安装 Next 且有新版本时，助手会同时提供更新和打开按钮。点击更新后才会下载 APK，核对摘要、包名和签名后保留数据覆盖安装。网络异常不影响离线功能。
 
@@ -58,7 +58,7 @@ The candidate includes ADB and both APKs for offline setup. External ADB is also
 
 ### Updates and network access
 
-Both apps check stable GitHub releases automatically at most once every six hours. A red dot indicates an update. You can also check manually. Android shows release notes in the app language, using Simplified Chinese for both Chinese variants. For each app’s own updates, follow the link to GitHub. Checks send no SIM data, device serial numbers or permission status.
+Both apps check stable GitHub releases automatically at most once every six hours. A red dot indicates an update. You can also check manually. Each app checks its own version and shows its section in the selected language. Both Chinese variants use Simplified Chinese notes. The assistant shows the first release notes for that Desktop version and links to the latest stable package. For each app’s own updates, follow the link to GitHub. Checks send no SIM data, device serial numbers or permission status.
 
 When a newer version of Next is available for your phone, you can still open the installed app. Choose Update to download the APK. The assistant verifies its digest, package name and signature before updating in place. Offline features remain available if the network fails.
 
@@ -88,6 +88,6 @@ Material 3 Expressive と Miuix 風の画面は、Compose Material 3 の部品�
 
 ### 更新と通信
 
-両アプリとも 6 時間以上の間隔で GitHub の正式版を自動確認し、更新があると赤い点でお知らせします。手動確認も可能です。Android 版のリリースノートはアプリの言語で表示されます。繁体字設定では簡体字の本文を使います。各アプリ自体の更新は GitHub からダウンロードしてください。確認時に SIM 情報、シリアル番号、権限の状態は送信しません。
+両アプリとも 6 時間以上の間隔で GitHub の正式版を自動確認し、更新があると赤い点でお知らせします。手動確認も可能です。各アプリは自身のバージョンを確認し、選択した言語で該当部分を表示します。アシスタントでは、そのバージョンが初めて公開されたときの説明を表示し、ダウンロード先は最新の正式版となります。繁体字設定では簡体字の本文を使います。各アプリ自体の更新は GitHub からダウンロードしてください。確認時に SIM 情報、シリアル番号、権限の状態は送信しません。
 
 端末の Next に更新がある場合も、そのまま開けます。更新を選ぶと APK をダウンロードし、ハッシュ値、パッケージ名、署名を確認してデータを保持したまま上書きします。通信できなくてもオフライン機能は使えます。

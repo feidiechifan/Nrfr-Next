@@ -24,7 +24,7 @@ function notices(dir, label) {
     lines.push("  See Dropbox BSD license for alloc-no-stdlib below.");
   } else if (!n) lines.push("  See source package for license text.");
 }
-for (const name of ["react","react-dom","scheduler","@tauri-apps/api"]) {
+for (const name of ["marked","react","react-dom","scheduler","@tauri-apps/api"]) {
   const dir = join("node_modules",name);
   const pkg = JSON.parse(readFileSync(join(dir,"package.json"),"utf8"));
   const label = name+"@"+pkg.version;

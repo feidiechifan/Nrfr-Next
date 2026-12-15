@@ -24,6 +24,9 @@ class AnnouncementTest {
         for ((locale, text) in mapOf("zh-Hans" to "中文", "zh-Hant" to "中文", "en" to "English text", "ja" to "日本語本文")) {
             assertEquals("![](https://github.com/a)\n\n$text", localizedNotes(raw, java.util.Locale.forLanguageTag(locale).language))
         }
+        val split = "![Nefi](https://github.com/a)\n## English\n### Desktop\nPC\n### Android\nPhone\n## 日本語\n### Android\n携帯\n### Desktop\nPC"
+        assertEquals("![Nefi](https://github.com/a)\n\nPhone", localizedNotes(split, "en"))
+        assertEquals("![Nefi](https://github.com/a)\n\n携帯", localizedNotes(split, "ja"))
         assertEquals("fallback", localizedNotes("## English\nfallback", "ja"))
         assertEquals("中文", localizedNotes("## 简体中文\n中文", "en"))
         assertNull(runCatching { loadAnnouncementImage("file:///not-allowed") }.getOrNull())

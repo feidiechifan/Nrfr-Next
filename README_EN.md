@@ -41,7 +41,7 @@ My goal is to keep the app simple while giving you more control over how it look
 - **Favorites** — Save country or region and carrier combinations, pin or reorder them, and apply one with a tap.
 - **Four languages** — Follow your system language or choose Simplified Chinese, Traditional Chinese, English or Japanese.
 - **New desktop assistant** — Built with Rust, Tauri 2 and React, it detects devices, installs apps and starts Shizuku.
-- **Update checks** — Both apps check the shared release manifest in the background and show a red dot when an update is available. Read localized release notes on Android or use the assistant to update Nrfr Next on your phone.
+- **Update checks** — Both apps check the shared release manifest in the background and show a red dot when an update is available. Read localized release notes for each app or use the assistant to update Nrfr Next on your phone.
 
 ## Screenshots
 

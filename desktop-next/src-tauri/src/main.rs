@@ -109,7 +109,37 @@ fn release_url(version: &str) -> Result<String, String> {
 
 #[tauri::command]
 async fn open_release(version: String) -> Result<(), String> {
-    let url = release_url(&version)?;
+    launch(release_url(&version)?).await
+}
+#[tauri::command]
+async fn release_notes(version: String, direct: bool) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        releases::notes(&releases::client(direct)?, &version)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn note_image(url: String, direct: bool) -> Result<tauri::ipc::Response, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        releases::image(&url, direct).map(tauri::ipc::Response::new)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn note_link(url: String) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(&url).map_err(|_| "无法打开浏览器")?;
+    if !matches!(parsed.scheme(), "http" | "https")
+        || parsed.host_str().is_none()
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return Err("无法打开浏览器".into());
+    }
+    launch(parsed.to_string()).await
+}
+async fn launch(url: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let launcher = if cfg!(windows) {
             "explorer.exe"
@@ -152,6 +182,9 @@ fn main() {
             cancel,
             desktop_update,
             release_info,
+            release_notes,
+            note_image,
+            note_link,
             open_release
         ])
         .run(tauri::generate_context!())
