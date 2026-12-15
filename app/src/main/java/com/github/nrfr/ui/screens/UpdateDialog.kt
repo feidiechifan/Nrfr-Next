@@ -42,7 +42,7 @@ internal fun UpdateDialog() {
                     if (release != null) Text(release.notes.ifBlank { stringResource(R.string.no_notes) })
                 }
                 if (updates.available && release != null) Action(stringResource(R.string.download_release), Modifier.fillMaxWidth()) {
-                    val url = "https://github.com/${updates.repo}/releases/tag/android-v${release.version}"
+                    val url = "https://github.com/${updates.repo}/releases/tag/v${release.project}"
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                         .onFailure { Toast.makeText(context, R.string.browser_error, Toast.LENGTH_SHORT).show() }
                 }

@@ -1,5 +1,5 @@
 export type Info = [repo: string, version: string, os: string, arch: string];
-export type Release = { version: string; notes: string };
+export type Release = { version: string; project: string; notes: string };
 type Row = {tag_name: string; draft: boolean; prerelease: boolean; body?: string; assets: {name: string}[]};
 
 const valid = /^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/;
@@ -12,12 +12,22 @@ export function selectRelease(rows: Row[], [, , os, arch]: Info): Release | null
   const ext = os === "linux" ? "tar.gz" : "zip";
   let best: Release | null = null;
   for (const row of rows) {
-    if (row?.draft !== false || row.prerelease !== false || !row.tag_name?.startsWith("desktop-v")) continue;
-    const version = row.tag_name.slice("desktop-v".length);
-    const file = "Nrfr-Next-Desktop-" + version + "-" + os + "-" + arch + "." + ext;
-    if (valid.test(version) && (!best || newer(version, best.version)) &&
-        row.assets?.some(a => a.name === file))
-      best = { version, notes: typeof row.body === "string" ? row.body : "" };
+    if (row?.draft !== false || row.prerelease !== false || typeof row.body !== "string") continue;
+    const marker = "<!-- nrfr-manifest ";
+    const start = row.body.indexOf(marker), end = row.body.indexOf(" -->", start);
+    if (start < 0 || end < 0) continue;
+    try {
+      const m = JSON.parse(row.body.slice(start + marker.length, end));
+      const { release: project, desktop: version, android } = m;
+      if (![project, version, android].every(v => typeof v === "string" && valid.test(v)) ||
+          row.tag_name !== "v" + project || newer(version, project) || newer(android, version) ||
+          m.bundledAndroid !== android || !Number.isSafeInteger(m.versionCode) || m.versionCode <= 0) continue;
+      const file = "Nrfr-Next-Desktop-" + version + "-" + os + "-" + arch + "." + ext;
+      if (!/^[a-f0-9]{64}$/.test(m.files[file]) || !Array.isArray(row.assets) ||
+          ![file, "release-manifest.json"].every(name => row.assets.some(a => a?.name === name))) continue;
+      if (!best || newer(project, best.project))
+        best = { version, project, notes: row.body.slice(0, start).trim() };
+    } catch { continue; }
   }
   return best;
 }
@@ -43,7 +53,7 @@ export function updateStore(storage: Storage, info: Info) {
     cached(): Release | null {
       try {
         const r = JSON.parse(get(":latest") || "null");
-        return r && valid.test(r.version) && typeof r.notes === "string" ? r : null;
+        return r && valid.test(r.project) && valid.test(r.version) && typeof r.notes === "string" ? r : null;
       } catch { return null; }
     },
     save: (r: Release | null) => set(":latest", JSON.stringify(r)),

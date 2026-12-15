@@ -6,7 +6,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
-import org.json.JSONArray
+import org.json.*
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
@@ -18,28 +18,42 @@ internal fun versionKey(value: String): Version? = stable.matchEntire(value)?.de
     Version(a.toInt(), b.toInt(), c.toInt())
 }
 
-internal data class Release(val version: String, val notes: String)
+internal data class Release(val version: String, val notes: String, val project: String)
+
+// The generator mirrors the manifest in the release body for a single API request.
+private fun candidate(row: JSONObject): Release? {
+    if (row.opt("draft") != false || row.opt("prerelease") != false) return null
+    val body = row.getString("body")
+    val marker = "<!-- nrfr-manifest "
+    val m = JSONObject(body.substringAfter(marker, "").substringBefore(" -->", ""))
+    val project = m.getString("release")
+    val android = m.getString("android")
+    val desktop = versionKey(m.getString("desktop")) ?: return null
+    if (row.optString("tag_name") != "v$project" || m.opt("bundledAndroid") != android ||
+        (m.opt("versionCode") as? Int ?: 0) <= 0 ||
+        (versionKey(android) ?: return null) > desktop || desktop > (versionKey(project) ?: return null)) return null
+    val name = "Nrfr-Next-Android-$android.apk"
+    val hash = m.getJSONObject("files").getString(name)
+    if (!Regex("[a-f0-9]{64}").matches(hash)) return null
+    val assets = row.getJSONArray("assets")
+    val names = (0 until assets.length()).map { assets.getJSONObject(it).getString("name") }
+    if ("release-manifest.json" !in names || name !in names) return null
+    return Release(android, body.substringBefore(marker).trim(), project)
+}
 
 internal fun androidRelease(rows: JSONArray): Release? = (0 until rows.length()).mapNotNull { index ->
-    val row = rows.optJSONObject(index) ?: return@mapNotNull null
-    if (row.optBoolean("draft", true) || row.optBoolean("prerelease", true)) return@mapNotNull null
-    val tag = row.optString("tag_name")
-    val version = tag.removePrefix("android-v")
-    if (tag == version || versionKey(version) == null) return@mapNotNull null
-    val assets = row.optJSONArray("assets") ?: return@mapNotNull null
-    if ((0 until assets.length()).none {
-        assets.optJSONObject(it)?.optString("name") == "Nrfr-Next-Android-$version.apk"
-    }) return@mapNotNull null
-    Release(version, if (row.isNull("body")) "" else row.optString("body"))
-}.maxByOrNull { versionKey(it.version)!! }
+    try { candidate(rows.getJSONObject(index)) } catch (_: JSONException) { null }
+}.maxByOrNull { versionKey(it.project)!! }
 
 internal class UpdateCache(private val prefs: SharedPreferences) {
     fun due(now: Long) = now - prefs.getLong("checked", 0) !in 0L until 21_600_000L
     fun start(now: Long) = prefs.edit().putLong("checked", now).apply()
-    fun load() = prefs.getString("version", null)?.takeIf { versionKey(it) != null }?.let {
-        Release(it, prefs.getString("notes", "").orEmpty())
+    fun load(): Release? = prefs.getString("version", null)?.takeIf { versionKey(it) != null }?.let {
+        val project = prefs.getString("project", null) ?: return null
+        if (versionKey(project) == null) return null
+        Release(it, prefs.getString("notes", "").orEmpty(), project)
     }
-    fun save(release: Release?) = prefs.edit().putString("version", release?.version)
+    fun save(release: Release?) = prefs.edit().putString("project", release?.project).putString("version", release?.version)
         .putString("notes", release?.notes).apply()
     fun unseen(version: String) = !prefs.getBoolean("seen.$version", false)
     fun seen(version: String) = prefs.edit().putBoolean("seen.$version", true).apply()

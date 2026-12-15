@@ -68,7 +68,7 @@ fn release_url(version: &str) -> Result<String, String> {
         return Err("版本号无效".into());
     }
     Ok(format!(
-        "https://github.com/{}/releases/tag/desktop-v{version}",
+        "https://github.com/{}/releases/tag/v{version}",
         REPO.trim()
     ))
 }

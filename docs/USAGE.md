@@ -28,7 +28,7 @@ Material 3 Expressive 与 Miuix 风格共用 Compose Material 3 组件和业务�
 
 ### 更新与联网
 
-两端分别在启动时向 GitHub Releases 查询稳定版，自动检查间隔至少六小时，也可手动检查。版本信息和提示状态保存在本地。检查请求不上传 SIM、设备序列号或授权状态。下载会打开浏览器，由你决定是否安装。离线不影响本地配置，发布页上线前检查可能失败。
+两端启动时查询 GitHub Releases 统一稳定版清单，仅按各自的组件版本提示更新，自动检查间隔至少六小时，也可手动检查。版本信息和提示状态保存在本地。检查请求不上传 SIM、设备序列号或授权状态。下载会打开浏览器，由你决定是否安装。离线不影响本地配置，发布页上线前检查可能失败。
 
 ## English
 
@@ -56,7 +56,7 @@ The candidate includes ADB and both APKs for offline setup. External ADB is also
 
 ### Updates and network access
 
-Each app checks GitHub Releases for stable versions at startup, at most once every six hours automatically. Manual checks are available. Version and notification state stay local. Update requests contain no SIM data, device serial numbers or permission status. Downloads open in a browser and you decide what to install. Local configuration works offline. Checks may fail until Releases is live.
+Each app checks its own version against the shared stable release manifest on GitHub at startup, at most once every six hours automatically. Manual checks are available. Version and notification state stay local. Update requests contain no SIM data, device serial numbers or permission status. Downloads open in a browser and you decide what to install. Local configuration works offline. Checks may fail until Releases is live.
 
 ## 日本語
 
@@ -84,4 +84,4 @@ Material 3 Expressive と Miuix 風の画面は、Compose Material 3 の部品�
 
 ### 更新と通信
 
-両アプリはそれぞれ起動時に GitHub Releases で安定版を確認します。自動確認は 6 時間以上の間隔を空けて行い、手動でも確認できます。バージョンと通知の状態は端末内に保存します。更新確認時に SIM 情報、端末のシリアル番号、権限の状態は送信しません。ダウンロード先はブラウザーで開き、インストールはご自身で行います。オフラインでも設定は変更できます。公開前は更新確認に失敗することがあります。
+起動時に GitHub Releases の共通マニフェストを参照し、各アプリに対応する安定版のバージョンだけを比較します。自動確認は 6 時間以上の間隔を空けて行い、手動でも確認できます。バージョンと通知の状態は端末内に保存します。更新確認時に SIM 情報、端末のシリアル番号、権限の状態は送信しません。ダウンロード先はブラウザーで開き、インストールはご自身で行います。オフラインでも設定は変更できます。公開前は更新確認に失敗することがあります。

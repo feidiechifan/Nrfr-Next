@@ -61,7 +61,7 @@ export function UpdateButton({t}: {t: Translate}) {
       <div>
         <button className="sub" onClick={() => dialog.current?.close()}>{t("关闭")}</button>
         <button className="sub" disabled={busy} onClick={() => info && check(info, true)}>{t("检查更新")}</button>
-        {available && <button onClick={() => invoke("open_release", {version: latest.version})
+        {available && <button onClick={() => invoke("open_release", {version: latest.project})
           .catch(() => setError("无法打开浏览器"))}>{t("前往 GitHub 下载")}</button>}
       </div>
     </dialog>

@@ -2,8 +2,8 @@ name: Native desktop candidates
 on:
   workflow_dispatch:
     inputs:
-      apk_url:
-        description: Public HTTPS URL for signed Android APK (no secrets)
+      draft_id:
+        description: Numeric release draft ID containing the signed APK
         required: true
         type: string
       apk_sha256:
@@ -16,17 +16,27 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Verify APK and reconstruct metadata
         env:
-          APK_URL: ${{ inputs.apk_url }}
+          DRAFT: ${{ inputs.draft_id }}
+          GH_TOKEN: ${{ github.token }}
           APK_SHA: ${{ inputs.apk_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ $APK_URL == https://* && $APK_SHA =~ ^[[:xdigit:]]{64}$ ]]
+          [[ $DRAFT =~ ^[0-9]+$ && $APK_SHA =~ ^[[:xdigit:]]{64}$ ]]
           mkdir inputs
           cd inputs
-          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 --max-filesize 67108864 -o next.apk "$APK_URL"
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api/$DRAFT" > draft.json
+          version=$(node -p "require('../desktop-next/package.json').version")
+          jq -e --arg tag "v$version" '.draft and (.tag_name == $tag)' draft.json >/dev/null
+          id=$(jq -er '[.assets[] | select(.name | test("^Nrfr-Next-Android-[0-9]+[.][0-9]+[.][0-9]+[.]apk$"))] | if length == 1 then .[0].id else error("Expected one APK") end' draft.json)
+          gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > next.apk
+          unset GH_TOKEN
           echo "$APK_SHA  next.apk" | sha256sum -c -
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 -o shizuku.apk https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk
           echo '6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f  shizuku.apk' | sha256sum -c -
@@ -40,6 +50,10 @@ jobs:
           match = re.match(r"package: name='(io\.github\.feidiechifan\.nrfrnext)' versionCode='(\d+)' versionName='(\d+\.\d+\.\d+)'",row)
           if not match: raise SystemExit("Unexpected package or Android version")
           app,code,v = match.groups()
+          gradle = open("../app/build.gradle.kts",encoding="utf-8").read()
+          assert re.search(r'versionName\s*=\s*"'+re.escape(v)+'"',gradle)
+          assert re.search(r'versionCode\s*=\s*'+code+r'\b',gradle)
+          assert any(a["name"] == f"Nrfr-Next-Android-{v}.apk" for a in json.load(open("draft.json"))["assets"])
           with open("output-metadata.json","w") as f:
               json.dump(dict(applicationId=app,elements=[dict(versionCode=int(code),versionName=v)]),f)
           PY
@@ -83,6 +97,7 @@ jobs:
           mkdir -p ../app/build/outputs/apk/release
           cp ../inputs/output-metadata.json ../app/build/outputs/apk/release/
           rustup default stable
+          rustup update stable --no-self-update
           rustup component add rustfmt clippy
           npm ci
           node prepare.mjs ../inputs/next.apk ../inputs/shizuku.apk

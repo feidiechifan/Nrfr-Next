@@ -1,10 +1,10 @@
 # Nrfr Next 桌面助手 2.0.0
 
-本地衍生版本。新版使用 Rust、Tauri 2、React 和 TypeScript。桌面助手版本独立于 Android，本包配套 Android 2.0.0。
+本地衍生版本。新版使用 Rust、Tauri 2、React 和 TypeScript。统一发布时按组件实际版本检查更新，本包配套 Android 2.0.0。
 
 ## 使用
 
-解压整个目录并保留 resources 和 platform-tools。Windows 需要 WebView2。Windows x64 便携包已包含本机官方 Platform-Tools 37.0.0 的 ADB 运行文件，首次启动不下载。优先使用 platform-tools/windows，保留原来的 platform-tools、ANDROID_HOME、ANDROID_SDK_ROOT、PATH 和常见 SDK 路径。macos 和 linux 子目录为其他主机预留，未附带对应二进制。请只从可信目录运行。
+解压整个目录并保留 resources 和 platform-tools。Windows 需要 WebView2。Windows x64 便携包已包含本机官方 Platform-Tools 37.0.0 的 ADB 运行文件，首次启动不下载。优先使用 platform-tools/windows，保留原来的 platform-tools、ANDROID_HOME、ANDROID_SDK_ROOT、PATH 和常见 SDK 路径。macOS 和 Linux 发行包各自包含对应平台的 ADB。请只从可信目录运行。
 
 启动后订阅本机 ADB Server 的 host:track-devices-l。仅一台在线设备时自动识别，多设备可选择。断开会清除状态，重新连接自动检查。手动刷新仍然可用。遇到已有协议不兼容的 Server 时，程序不会主动终止它。
 
