@@ -466,6 +466,15 @@ impl Client {
         }
         Ok(())
     }
+    fn refresh_manager(&self, s: &str) -> Result<()> {
+        let focus = self.run(s, &["shell", "dumpsys window | grep mCurrentFocus"])?;
+        if focus.contains("moe.shizuku.privileged.api/moe.shizuku.manager.MainActivity") {
+            self.run(s, &["shell", "input", "keyevent", "KEYCODE_HOME"])?;
+            thread::sleep(Duration::from_millis(600));
+            self.open(s, SHI)?;
+        }
+        Ok(())
+    }
     fn start(&self, s: &str, stage: &dyn Fn(&str)) -> Result<()> {
         let path = self.path(s, SHI)?;
         let dir = tempfile::tempdir().map_err(|_| "无法写入下载缓存。")?;
@@ -494,6 +503,10 @@ impl Client {
         for _ in 0..12 {
             thread::sleep(Duration::from_millis(500));
             if self.service(s)? == "sent" {
+                // Refresh a stale activity once. UI navigation cannot invalidate a running server.
+                if let Err(err) = self.refresh_manager(s) {
+                    eprintln!("Shizuku manager refresh: {err}");
+                }
                 return Ok(());
             }
         }
