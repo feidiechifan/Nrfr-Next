@@ -22,13 +22,15 @@ Material 3 Expressive 与 Miuix 风格共用 Compose Material 3 组件和业务�
 
 发布后下载 Windows x86_64 便携包并完整解压，保留 `resources` 和 `platform-tools`，运行 `Nrfr Next.exe`。需要 WebView2。在可信电脑上连接 USB，开启 USB 调试并在手机上授权。多台设备在线时手动选择目标。
 
-助手自动检测连接，也可手动刷新。可安装、更新和打开 Next，按需安装并启动配套的官方 Shizuku 13.6.0。其他版本请按 Shizuku 自身提示操作。取消安装后先刷新，手机可能已完成安装。
+助手自动检测设备，也可手动刷新。首次安装 Next 和 Shizuku 可离线完成。启动服务时，助手会先打开 Shizuku 管理器，再启动并检查服务。若状态未确认，请在手机上查看。取消安装后请刷新，手机可能已完成安装。
 
 候选包内含 ADB 和两份 APK，首次运行无需下载它们，也能使用外部 ADB。退出助手会保留共享 ADB 服务。
 
 ### 更新与联网
 
-两端启动时查询 GitHub Releases 统一稳定版清单，仅按各自的组件版本提示更新，自动检查间隔至少六小时，也可手动检查。版本信息和提示状态保存在本地。检查请求不上传 SIM、设备序列号或授权状态。下载会打开浏览器，由你决定是否安装。离线不影响本地配置，发布页上线前检查可能失败。
+两端每隔至少六小时自动检查 GitHub 正式发行清单，仅用红点提示，也可手动检查。Android 公告按应用语言显示，繁体中文使用简体中文公告。两端自身更新均由你前往 GitHub 下载。检查不会上传 SIM 信息、序列号或授权状态。
+
+手机已安装 Next 且有新版本时，助手会同时提供更新和打开按钮。点击更新后才会下载 APK，核对摘要、包名和签名后保留数据覆盖安装。网络异常不影响离线功能。
 
 ## English
 
@@ -50,13 +52,15 @@ The app follows the system language by default. Choose 简体中文, 繁體中�
 
 Once available, extract the entire Windows x86_64 portable archive. Keep `resources` and `platform-tools` alongside `Nrfr Next.exe` and run it. WebView2 is required. Connect via USB to a trusted computer, enable USB debugging and authorize the computer on your phone. Select the target if several devices are online.
 
-The assistant detects connections automatically and offers manual refresh. Install, update or open Next, and optionally install and start the bundled official Shizuku 13.6.0. For other versions, follow Shizuku’s instructions. Refresh after canceling an installation because Android may already have finished it.
+The assistant detects devices automatically. You can also refresh manually. Install Next and Shizuku offline. When you start the service, the assistant opens the Shizuku manager first, then starts and checks the service. If the status is uncertain, check the phone. Refresh after canceling an installation because Android may already have finished it.
 
 The candidate includes ADB and both APKs for offline setup. External ADB is also supported. Closing the assistant leaves the shared ADB server running.
 
 ### Updates and network access
 
-Each app checks its own version against the shared stable release manifest on GitHub at startup, at most once every six hours automatically. Manual checks are available. Version and notification state stay local. Update requests contain no SIM data, device serial numbers or permission status. Downloads open in a browser and you decide what to install. Local configuration works offline. Checks may fail until Releases is live.
+Both apps check stable GitHub releases automatically at most once every six hours. A red dot indicates an update. You can also check manually. Android shows release notes in the app language, using Simplified Chinese for both Chinese variants. For each app’s own updates, follow the link to GitHub. Checks send no SIM data, device serial numbers or permission status.
+
+When a newer version of Next is available for your phone, you can still open the installed app. Choose Update to download the APK. The assistant verifies its digest, package name and signature before updating in place. Offline features remain available if the network fails.
 
 ## 日本語
 
@@ -78,10 +82,12 @@ Material 3 Expressive と Miuix 風の画面は、Compose Material 3 の部品�
 
 公開後、Windows x86_64 用ポータブル版をダウンロードし、フォルダーごと展開します。`resources` と `platform-tools` を同じ場所に残したまま `Nrfr Next.exe` を実行してください。WebView2 が必要です。信頼できる PC に USB で接続し、USB デバッグを有効にして端末側で許可します。複数台つながっている場合は対象を選んでください。
 
-接続は自動検出され、手動でも更新できます。Next のインストール、更新、起動に加え、必要なら同梱の公式版 Shizuku 13.6.0 をインストールして起動できます。ほかのバージョンは Shizuku の案内に従ってください。キャンセル時点ですでにインストールが完了している場合があるため、表示を更新して確認してください。
+接続は自動検出され、手動でも再読み込みできます。Next と Shizuku の初回インストールはオフラインでも可能です。サービスの起動時は、先に Shizuku 管理アプリを開いてからサービスを起動し、状態を確認します。確認できない場合は端末をご覧ください。インストールのキャンセル後は表示を更新してください。
 
 候補版は ADB と 2 つの APK を同梱し、オフラインでもセットアップできます。外部の ADB も利用できます。終了しても共有 ADB サーバーは停止しません。
 
 ### 更新と通信
 
-起動時に GitHub Releases の共通マニフェストを参照し、各アプリに対応する安定版のバージョンだけを比較します。自動確認は 6 時間以上の間隔を空けて行い、手動でも確認できます。バージョンと通知の状態は端末内に保存します。更新確認時に SIM 情報、端末のシリアル番号、権限の状態は送信しません。ダウンロード先はブラウザーで開き、インストールはご自身で行います。オフラインでも設定は変更できます。公開前は更新確認に失敗することがあります。
+両アプリとも 6 時間以上の間隔で GitHub の正式版を自動確認し、更新があると赤い点でお知らせします。手動確認も可能です。Android 版のリリースノートはアプリの言語で表示されます。繁体字設定では簡体字の本文を使います。各アプリ自体の更新は GitHub からダウンロードしてください。確認時に SIM 情報、シリアル番号、権限の状態は送信しません。
+
+端末の Next に更新がある場合も、そのまま開けます。更新を選ぶと APK をダウンロードし、ハッシュ値、パッケージ名、署名を確認してデータを保持したまま上書きします。通信できなくてもオフライン機能は使えます。
