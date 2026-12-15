@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import "./style.css";
+import { offerUpdate, type Release } from "./releases";
 import { UpdateButton } from "./UpdateButton";
 import badge from "./art/next_art.png";
 import art from "./art/nrfr_miuix_b.webp";
@@ -11,15 +12,13 @@ type Device = { serial: string; model: string; state: string };
 type Status = {
   next: number | null;
   shizuku: number | null;
-  code: number;
-  shi_code: number;
-  version: string;
+  version: string | null;
   service: "off" | "unknown" | "sent";
 };
 const jobs: Record<string, Message> = {
   inspect: "检查设备",
-  next: "安装 Nrfr Next",
-  shizuku: "正在安装 Shizuku",
+  next: "安装 Nrfr Next", shizuku: "正在安装 Shizuku",
+  update: "正在检查…", manager: "打开 Shizuku",
   start: "启动并检查服务",
   open: "打开 Nrfr Next",
 };
@@ -211,10 +210,13 @@ function App() {
     );
   }
   const updates = useRef(0);
-  async function task(op: string, id = current.current) {
+  const [release, setRelease] = useState<Release>();
+  const [retry, setRetry] = useState("");
+  async function task(op: string, id = current.current, direct=false) {
+    setRetry("");
     const token = ++epoch.current;
     updates.current++;
-    setInstalling(op === "next" || op === "shizuku" ? op : "");
+    setInstalling(op === "next" || op === "shizuku" || op === "update" ? op : "");
     setError("");
     setNote("");
     setBusy(jobs[op]);
@@ -225,19 +227,25 @@ function App() {
       setStatus(undefined);
     }
     try {
-      const data = await invoke<Status>("action", { token, serial: id, op });
+      const stage = new Channel<Message>();
+      stage.onmessage = msg => { if (token === epoch.current) setBusy(msg); };
+      const expected = status?.next ?? null;
+      const args = { op, direct, expected, target: op==="update" ? offerUpdate(expected,release) : null };
+      const data = await invoke<Status>("action", { token, serial: id, args, stage });
       if (token !== epoch.current) return;
       setStatus(data);
-      if (op !== "inspect")
-        setNote(
-          op === "start"
-            ? "已检测到 Shizuku 向管理器发送 Binder。请在手机上确认授权。"
-            : op === "open"
-              ? "已在设备上打开 Nrfr Next。"
-              : "安装完成，版本和 APK 校验通过。",
-        );
+      if (op === "start") {
+        setNote(data.service === "sent" ? "Shizuku 服务已启动。" : "已有进程 · 请在手机确认服务状态");
+      } else if (op === "open" || op === "manager") {
+        setNote(op === "open" ? "已在设备上打开 Nrfr Next。" : "已打开 Shizuku。");
+      } else if (op !== "inspect") {
+        setNote("安装完成，版本和 APK 校验通过。");
+      }
     } catch (e) {
-      if (token === epoch.current) setError(String(e));
+      if (token === epoch.current) {
+        setError(String(e));
+        if (String(e).includes("GitHub")) setRetry(op);
+      }
     } finally {
       if (token === epoch.current) {
         setBusy("");
@@ -255,6 +263,7 @@ function App() {
       return;
     }
     if (previous) cancel();
+    setRetry(""); setNote("");
     epoch.current++;
     setInstalling("");
     setStatus(undefined);
@@ -312,13 +321,21 @@ function App() {
     shi = status?.shizuku,
     service = status?.service;
   const ready = service === "sent";
+  function installButton(op:string, label:string) {
+    const active = installing === op;
+    return <button className={op==="next" ? "" : "soft"}
+      disabled={!!busy && !active} onClick={() => active ? cancel() : task(op)}>
+      {active ? t("取消安装") : label}
+    </button>;
+  }
+  const offer = offerUpdate(next,release);
   return (
     <main>
       <header>
         <img src={badge} alt="" />
         <strong>Nrfr Next</strong>
         <span>{t("桌面助手")}</span>
-        <UpdateButton t={t} />
+        <UpdateButton locale={locale} onRelease={setRelease} />
         <div className="language-picker">
           <select className="language" aria-label={t("语言")} value={language}
             onChange={event => {
@@ -365,21 +382,11 @@ function App() {
                 ? t("等待设备检查")
                 : !next
                   ? t("尚未安装")
-                  : next === status.code
-                    ? t("已安装 · {v}", status.version)
-                    : t("已安装 · 版本代码 {v}", String(next))}
+                  : status.version ? t("已安装 · {v}",status.version) : t("已安装 · 版本代码 {v}", String(next))}
             </p>
           </div>
-          {status && (!next || next < status.code) && (
-            <button
-              disabled={!!busy && installing !== "next"}
-              onClick={() => (installing === "next" ? cancel() : task("next"))}
-            >
-              {installing === "next"
-                ? t("取消安装")
-                : t(next ? "更新 {v}" : "安装 {v}", status.version)}
-            </button>
-          )}
+          {status && !next && installButton("next",t("安装 {v}","Nrfr Next"))}
+          {offer && installButton("update",t("更新 {v}",offer))}
           {!!next && (
             <button disabled={!!busy} onClick={() => task("open")}>
               {t("打开应用")} <Icon kind="arrow" />
@@ -396,30 +403,17 @@ function App() {
               {!status
                 ? t("适用于无 Root 的设备")
                 : !shi
-                  ? t("未安装 · 可使用配套版 13.6.0")
+                  ? t("尚未安装")
                   : ready
                     ? t("服务已运行 · 授权请在手机上确认")
                     : service === "unknown"
                       ? t("已有进程 · 请在手机确认服务状态")
-                      : shi !== status.shi_code
-                        ? t("非配套版本 · 请在手机检查")
-                        : t("已安装 · 服务未启动")}
+                      : t("已安装 · 服务未启动")}
             </p>
           </div>
-          {status && (!shi || shi < status.shi_code) && (
-            <button
-              className="soft"
-              disabled={!!busy && installing !== "shizuku"}
-              onClick={() =>
-                installing === "shizuku" ? cancel() : task("shizuku")
-              }
-            >
-              {installing === "shizuku"
-                ? t("取消安装")
-                : t(shi ? "更新 Shizuku" : "安装 Shizuku")}
-            </button>
-          )}
-          {shi === status?.shi_code && !!shi && service === "off" && (
+          {status && !shi && installButton("shizuku",t("安装 Shizuku"))}
+          {!!shi && <button className="soft" disabled={!!busy} onClick={() => task("manager")}>{t("打开应用")}</button>}
+          {!!shi && service === "off" && (
             <button
               className="soft"
               disabled={!!busy}
@@ -445,6 +439,7 @@ function App() {
         ) : (
           translateError(error) || t(note || "使用 Shizuku 时，请在手机上选择该模式并允许授权。")
         )}
+        {!!retry && !busy && <button className="soft" onClick={()=>task(retry,current.current,true)}>{t("直连查询")}</button>}
       </footer>
     </main>
   );

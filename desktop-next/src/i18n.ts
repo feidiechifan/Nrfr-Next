@@ -1,6 +1,6 @@
 export const choices = ["system", "zh-CN", "zh-TW", "en", "ja"] as const;
 export type Choice = typeof choices[number];
-type Locale = Exclude<Choice, "system">;
+export type Locale = Exclude<Choice, "system">;
 const key = "desktop.language";
 
 export function savedLanguage(): Choice {
@@ -23,6 +23,13 @@ export function resolveLanguage(choice: Choice, system: string): Locale {
 
 // Simplified Chinese source, Traditional Chinese, English, Japanese.
 const messages = {
+  "管理器已打开，正在检查服务": ["管理器已開啟，正在檢查服務", "Manager opened, checking service", "管理アプリを開きました。サービスを確認中"],
+  "正在下载并验证 APK": ["正在下載並驗證 APK", "Downloading and verifying APK", "APK をダウンロードして検証中"],
+  "Shizuku 服务已启动。": ["Shizuku 服務已啟動。", "Shizuku is running.", "Shizuku が起動しました。"],
+  "打开 Shizuku": ["開啟 Shizuku", "Open Shizuku", "Shizuku を開く"],
+  "已打开 Shizuku。": ["已開啟 Shizuku。", "Opened Shizuku.", "Shizuku を開きました。"],
+  "直连查询": ["直接連線查詢", "Check without proxy", "プロキシなしで確認"],
+  "重试": ["重試", "Retry", "再試行"],
   "跟随系统": ["系統預設","System default","システム設定"],
   "语言": ["語言","Language","言語"],
   "桌面助手": ["桌面助手","Desktop assistant","デスクトップ版"],
@@ -41,7 +48,6 @@ const messages = {
   "未连接设备": ["未連接裝置","No device connected","端末未接続"],
   "设备列表": ["裝置清單","Devices","端末一覧"],
   "暂无设备，请连接手机并开启 USB 调试": ["找不到裝置，請連接手機並開啟 USB 偵錯","Connect your phone and enable USB debugging","端末を接続し、USB デバッグを有効にしてください"],
-  "已检测到 Shizuku 向管理器发送 Binder。请在手机上确认授权。": ["已偵測到 Shizuku 將 Binder 傳送給管理員。請在手機上確認授權。","Shizuku sent the Binder to its manager. Check permissions on your phone.","Shizuku が管理アプリに Binder を送信しました。端末で権限を確認してください。"],
   "已在设备上打开 Nrfr Next。": ["已在裝置上開啟 Nrfr Next。","Opened Nrfr Next on your device.","端末で Nrfr Next を開きました。"],
   "安装完成，版本和 APK 校验通过。": ["安裝完成，版本與 APK 驗證通過。","Installed. Version and APK verified.","インストールが完了し、バージョンと APK を確認しました。"],
   "请选择已授权的目标设备。": ["請選擇已授權的目標裝置。","Select an authorized device.","許可済みの端末を選択してください。"],
@@ -59,17 +65,13 @@ const messages = {
   "打开应用": ["開啟應用程式","Open app","アプリを開く"],
   "可选": ["選用","Optional","任意"],
   "适用于无 Root 的设备": ["適用於沒有 Root 權限的裝置","For devices without root","Root 権限のない端末向け"],
-  "未安装 · 可使用配套版 13.6.0": ["未安裝 · 可使用隨附的 13.6.0 版","Not installed · 13.6.0 included","未インストール · 13.6.0 を同梱"],
   "服务已运行 · 授权请在手机上确认": ["服務執行中 · 請在手機上確認授權","Running · Check permissions on your phone","実行中 · 端末で権限を確認してください"],
   "已有进程 · 请在手机确认服务状态": ["已有程序 · 請在手機上確認服務狀態","Process detected · Check service status on your phone","プロセスを検出 · 端末で状態を確認してください"],
-  "非配套版本 · 请在手机检查": ["版本與隨附版本不同 · 請在手機上檢查","Different version · Check on your phone","同梱版と異なります · 端末で確認してください"],
   "已安装 · 服务未启动": ["已安裝 · 服務尚未啟動","Installed · Service stopped","インストール済み · サービス停止中"],
-  "更新 Shizuku": ["更新 Shizuku","Update Shizuku","Shizuku を更新"],
   "安装 Shizuku": ["安裝 Shizuku","Install Shizuku","Shizuku をインストール"],
   "启动服务": ["啟動服務","Start service","サービスを起動"],
   "已启动": ["已啟動","Running","起動済み"],
   "使用 Shizuku 时，请在手机上选择该模式并允许授权。": ["使用 Shizuku 時，請在手機上選擇該模式並授權。","To use Shizuku, select it on your phone and grant access.","Shizuku を使う場合は端末で Shizuku モードを選び、権限を許可してください。"],
-  "暂时无法检查更新，请稍后重试。已保存的版本信息可能过期。": ["暫時無法檢查更新，請稍後重試。已儲存的版本資訊可能過期。","Can’t check for updates right now. Try again later. Saved version information may be out of date.","現在、更新を確認できません。後でもう一度お試しください。保存された情報は古い可能性があります。"],
   "无法读取版本信息": ["無法讀取版本資訊","Can’t read version information","バージョン情報を読み取れません"],
   "查看更新": ["查看更新","View update","更新情報"],
   "检查更新": ["檢查更新","Check for updates","更新を確認"],
@@ -79,12 +81,18 @@ const messages = {
   "最新版本": ["最新版本","Latest version","最新バージョン"],
   "正在检查…": ["檢查中…","Checking…","確認中…"],
   "暂无新版本": ["暫無新版本","No updates available","更新はありません"],
-  "暂无更新说明": ["暫無更新說明","No release notes available","更新内容の記載はありません"],
   "关闭": ["關閉","Close","閉じる"],
   "无法打开浏览器": ["無法開啟瀏覽器","Can’t open the browser","ブラウザーを開けません"],
   "前往 GitHub 下载": ["前往 GitHub 下載","Download on GitHub","GitHub でダウンロード"],
 } as const;
 const errors: Record<string, readonly [string,string,string]> = {
+  "无法连接 GitHub，请检查网络或代理。": ["無法連線至 GitHub，請檢查網路或代理。", "Cannot reach GitHub. Check your network or proxy.", "GitHub に接続できません。ネットワークやプロキシを確認してください。"],
+  "GitHub 请求已限流，请稍后重试或尝试直连。": ["GitHub 請求次數已達上限，請稍後再試或直接連線。", "GitHub rate limit reached. Wait or check without a proxy.", "GitHub の利用制限に達しました。しばらく待つか直接接続してください。"],
+  "未找到匹配的正式发行包。": ["找不到符合的正式發行套件。", "No matching stable package found.", "対応する正式版が見つかりません。"],
+  "APK 校验失败，请核对来源后重试。": ["APK 驗證失敗，請核對來源後重試。", "APK verification failed. Check the source and retry.", "APK の検証に失敗しました。入手元を確認してください。"],
+  "无法写入下载缓存。": ["無法寫入下載快取。", "Cannot write to the download cache.", "キャッシュに書き込めません。"],
+  "安装状态已变化，请刷新后重试。": ["安裝狀態已變更，請重新整理後重試。", "Installation status changed. Refresh and try again.", "インストール状態が変わりました。再読み込みしてください。"],
+  "Shizuku 服务启动失败，请重试。": ["Shizuku 服務啟動失敗，請重試。", "Shizuku failed to start. Try again.", "Shizuku を起動できません。もう一度お試しください。"],
   "未找到官方 ADB。请将 platform-tools 放到程序旁，或配置 Android SDK 环境变量。": ["找不到官方 ADB。請將 platform-tools 放在程式旁，或設定 Android SDK 環境變數。","ADB not found. Place platform-tools beside the app or set the Android SDK environment variables.","ADB が見つかりません。アプリと同じ場所に platform-tools を置くか、Android SDK の環境変数を設定してください。"],
   "ADB 启动失败": ["ADB 啟動失敗","Couldn’t launch ADB","ADB の起動に失敗しました"],
   "手机已取消安装，可重新安装。": ["手機已取消安裝，可重新安裝。","Installation canceled on the phone. You can try again.","端末でインストールがキャンセルされました。再試行できます。"],
@@ -99,15 +107,11 @@ const errors: Record<string, readonly [string,string,string]> = {
   "版本号读取失败": ["無法讀取版本號","Can’t read version number","バージョン番号を読み取れません"],
   "未找到安装路径": ["找不到安裝路徑","Installation path not found","インストール先が見つかりません"],
   "安装路径异常": ["安裝路徑異常","Unexpected installation path","インストール先が不正です"],
-  "安装包与配套版本不一致，请核对来源。": ["安裝套件與隨附版本不符，請確認來源。","Package differs from the bundled version. Check the source.","同梱版と一致しません。入手元を確認してください。"],
   "设备版本更高，已阻止降级。": ["裝置上的版本較新，已阻止降級。","A newer version is installed. Downgrade blocked.","新しいバージョンがあるためダウングレードを中止しました。"],
-  "请检查程序旁的 resources/": ["請檢查程式旁的 resources/","Check the file beside the app at resources/","アプリと同じ場所にある次のファイルを確認してください。resources/"],
-  "配套 APK 校验失败，未安装。": ["隨附的 APK 驗證失敗，未安裝。","Bundled APK verification failed. Installation stopped.","同梱 APK の検証に失敗したためインストールを中止しました。"],
   "路径编码错误": ["路徑編碼錯誤","Invalid path encoding","パスの文字コードが不正です"],
   "安装未确认": ["安裝未確認","Installation unconfirmed","インストールを確認できません"],
   "已有服务进程，请在 Shizuku 中确认状态，未重启已有服务。": ["已有服務程序，請在 Shizuku 中確認狀態。未重新啟動服務。","Service process detected and left running. Check Shizuku for its status.","既存のサービスは再起動していません。Shizuku で状態を確認してください。"],
   "启动器未确认成功，请打开 Shizuku 查看。": ["啟動程式未確認成功，請開啟 Shizuku 查看。","Startup unconfirmed. Check Shizuku on the phone.","起動を確認できません。Shizuku を開いて確認してください。"],
-  "尚未确认 Binder 交接，请打开 Shizuku 检查。": ["尚未確認 Binder 交接，請開啟 Shizuku 檢查。","Binder delivery unconfirmed. Check Shizuku on the phone.","Binder の受け渡しを確認できません。Shizuku を開いて確認してください。"],
   "设备已离线或未授权，请重新连接并刷新。": ["裝置已離線或未授權，請重新連接並重新整理。","Device offline or unauthorized. Reconnect and refresh.","端末がオフラインまたは未許可です。接続し直して再読み込みしてください。"],
   "启动失败": ["啟動失敗","Launch failed","起動に失敗しました"],
   "未知操作": ["未知操作","Unknown action","不明な操作"],
@@ -137,9 +141,6 @@ export function translator(locale: Locale) {
     const [prefix, ...details] = raw.split(" · ");
     if (Object.hasOwn(errors,prefix))
       return [errors[prefix][index], ...details].join(" · ");
-    for (const part of ["请检查程序旁的 resources/", "安装包与配套版本不一致，请核对来源。"]) {
-      if (raw.startsWith(part) || raw.endsWith(part)) return raw.replace(part,errors[part][index]);
-    }
     return raw;
   }
   return {t, error};

@@ -1,4 +1,13 @@
+use crate::releases;
 use serde::Serialize;
+pub struct Request<'a> {
+    pub resources: &'a Path,
+    pub cache: &'a Path,
+    pub direct: bool,
+    pub expected: Option<u32>,
+    pub target: Option<String>,
+    pub stage: &'a dyn Fn(&str),
+}
 use sha2::{Digest, Sha256};
 use std::{
     env,
@@ -12,7 +21,7 @@ use wait_timeout::ChildExt;
 
 type Result<T> = std::result::Result<T, String>;
 pub const NEXT: &str = "io.github.feidiechifan.nrfrnext";
-const SHI: &str = "moe.shizuku.privileged.api";
+pub const SHI: &str = "moe.shizuku.privileged.api";
 const SHI_HASH: &str = "6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f";
 const SHI_CODE: u32 = 1086;
 
@@ -26,9 +35,7 @@ pub struct Device {
 pub struct Status {
     next: Option<u32>,
     shizuku: Option<u32>,
-    code: u32,
-    version: &'static str,
-    shi_code: u32,
+    version: Option<String>,
     service: &'static str,
 }
 
@@ -321,7 +328,7 @@ fn version(lines: &str, id: &str) -> Result<Option<u32>> {
     Ok(None)
 }
 fn allow_install(current: Option<u32>, target: u32) -> bool {
-    current.is_none_or(|v| v <= target)
+    current.is_none_or(|v| v < target)
 }
 fn install_ok(msg: &str) -> bool {
     msg.lines().any(|s| s.trim() == "Success")
@@ -377,26 +384,29 @@ impl Client {
             .next()
             != Some(hash)
         {
-            return Err(format!("{id} 安装包与配套版本不一致，请核对来源。"));
+            return Err("APK 校验失败，请核对来源后重试。".into());
         }
         Ok(())
     }
     fn install(
         &self,
-        resources: &Path,
         s: &str,
         id: &str,
-        code: u32,
-        file: &str,
-        hash: &str,
+        pkg: releases::Package,
+        expected: Option<u32>,
     ) -> Result<()> {
-        if !allow_install(self.installed(s, id)?, code) {
-            return Err("设备版本更高，已阻止降级。".into());
+        let releases::Package {
+            path: apk,
+            code,
+            hash,
+        } = pkg;
+        let current = self.installed(s, id)?;
+        if current != expected || !allow_install(current, code) {
+            return Err("安装状态已变化，请刷新后重试。".into());
         }
-        let apk = resources.join(file);
-        let data = std::fs::read(&apk).map_err(|_| format!("请检查程序旁的 resources/{file}"))?;
+        let data = std::fs::read(&apk).map_err(|_| "APK 校验失败，请核对来源后重试。")?;
         if format!("{:x}", Sha256::digest(data)) != hash {
-            return Err("配套 APK 校验失败，未安装。".into());
+            return Err("APK 校验失败，请核对来源后重试。".into());
         }
         let msg = self.run(
             s,
@@ -410,7 +420,7 @@ impl Client {
         if !install_ok(&msg) || self.installed(s, id)? != Some(code) {
             return Err(format!("安装未确认 · {msg}"));
         }
-        self.verify(s, id, hash)
+        self.verify(s, id, &hash)
     }
 
     fn pid(&self, s: &str) -> Result<String> {
@@ -444,11 +454,33 @@ impl Client {
             Ok("unknown")
         }
     }
-    fn start(&self, s: &str) -> Result<()> {
-        if !self.pid(s)?.is_empty() {
-            return Err("已有服务进程，请在 Shizuku 中确认状态，未重启已有服务。".into());
+    fn open(&self, s: &str, id: &str) -> Result<()> {
+        let activity = if id == SHI {
+            "moe.shizuku.privileged.api/moe.shizuku.manager.MainActivity"
+        } else {
+            "io.github.feidiechifan.nrfrnext/com.github.nrfr.MainActivity"
+        };
+        let msg = self.run(s, &["shell", "am", "start", "-W", "-n", activity])?;
+        if !msg.lines().any(|l| l.trim() == "Status: ok") {
+            return Err(format!("启动失败 · {msg}"));
         }
-        self.verify(s, SHI, SHI_HASH)?;
+        Ok(())
+    }
+    fn start(&self, s: &str, stage: &dyn Fn(&str)) -> Result<()> {
+        let path = self.path(s, SHI)?;
+        let dir = tempfile::tempdir().map_err(|_| "无法写入下载缓存。")?;
+        let apk = dir.path().join("manager.apk");
+        self.run(s, &["pull", &path, apk.to_str().ok_or("路径编码错误")?])?;
+        releases::verify(std::fs::read(apk).map_err(|_| "无法读取设备应用列表")?, SHI)?;
+        self.open(s, SHI)?;
+        stage("管理器已打开，正在检查服务");
+        std::thread::sleep(Duration::from_millis(450));
+        if !self.pid(s)?.is_empty() {
+            return Ok(());
+        }
+        if self.path(s, SHI)? != path {
+            return Err("安装状态已变化，请刷新后重试。".into());
+        }
         let result = self.run(
         s,
         &[
@@ -456,8 +488,8 @@ impl Client {
             r#"p=$(pm path moe.shizuku.privileged.api) && apk_path=${p#package:} && "$(dirname "$apk_path")"/lib/*/libshizuku.so"#,
         ],
     )?;
-        if !result.contains("shizuku_starter exit with 0") {
-            return Err("启动器未确认成功，请打开 Shizuku 查看。".into());
+        if !result.contains("shizuku_starter exit with 0") && self.pid(s)?.is_empty() {
+            return Err("Shizuku 服务启动失败，请重试。".into());
         }
         for _ in 0..12 {
             thread::sleep(Duration::from_millis(500));
@@ -465,9 +497,13 @@ impl Client {
                 return Ok(());
             }
         }
-        Err("尚未确认 Binder 交接，请打开 Shizuku 检查。".into())
+        if self.pid(s)?.is_empty() {
+            Err("Shizuku 服务启动失败，请重试。".into())
+        } else {
+            Ok(())
+        }
     }
-    pub fn action(&self, s: &str, op: &str, resources: &Path) -> Result<Status> {
+    pub fn action(&self, s: &str, op: &str, req: Request) -> Result<Status> {
         if s.is_empty()
             || !self
                 .devices()?
@@ -476,27 +512,54 @@ impl Client {
         {
             return Err("设备已离线或未授权，请重新连接并刷新。".into());
         }
-        let code = env!("NEXT_CODE").parse().unwrap();
         match op {
-            "inspect" => {}
-            "next" => self.install(resources, s, NEXT, code, "nrfr-next.apk", env!("NEXT_HASH"))?,
-            "shizuku" => self.install(resources, s, SHI, SHI_CODE, "shizuku.apk", SHI_HASH)?,
-            "start" => self.start(s)?,
-            "open" => {
-                let msg = self.run(
+            "inspect" => (),
+            "open" => self.open(s, NEXT)?,
+            "manager" => self.open(s, SHI)?,
+            "start" => self.start(s, req.stage)?,
+            "next" | "shizuku" => {
+                let (id, file, code, hash) = if op == "next" {
+                    (
+                        NEXT,
+                        "nrfr-next.apk",
+                        env!("NEXT_CODE").parse().unwrap(),
+                        env!("NEXT_HASH"),
+                    )
+                } else {
+                    (SHI, "shizuku.apk", SHI_CODE, SHI_HASH)
+                };
+                self.install(
                     s,
-                    &[
-                        "shell",
-                        "am",
-                        "start",
-                        "-W",
-                        "-n",
-                        "io.github.feidiechifan.nrfrnext/com.github.nrfr.MainActivity",
-                    ],
+                    id,
+                    releases::Package {
+                        path: req.resources.join(file),
+                        code,
+                        hash: hash.into(),
+                    },
+                    None,
                 )?;
-                if !msg.lines().any(|l| l.trim() == "Status: ok") {
-                    return Err(format!("启动失败 · {msg}"));
+            }
+            "update" => {
+                let current = self
+                    .installed(s, NEXT)?
+                    .ok_or("安装状态已变化，请刷新后重试。")?;
+                let release = releases::latest(&releases::client(req.direct)?)?;
+                if req.expected != Some(current)
+                    || req.target.as_ref() != Some(&release.android)
+                    || current >= release.code
+                {
+                    return Err("安装状态已变化，请刷新后重试。".into());
                 }
+                (req.stage)("正在下载并验证 APK");
+                let pkg = release.download(&releases::client(false)?, req.cache, || {
+                    if self.cancelled() {
+                        Err(CANCEL.into())
+                    } else {
+                        Ok(())
+                    }
+                })?;
+                (req.stage)("安装 Nrfr Next");
+                self.install(s, NEXT, pkg, Some(current))?;
             }
             _ => return Err("未知操作".into()),
         }
@@ -505,9 +568,12 @@ impl Client {
         Ok(Status {
             next,
             shizuku,
-            code,
-            version: env!("NEXT_VERSION"),
-            shi_code: SHI_CODE,
+            version: next
+                .and_then(|_| self.run(s, &["shell", "dumpsys", "package", NEXT]).ok())
+                .and_then(|info| {
+                    info.lines()
+                        .find_map(|l| l.trim().strip_prefix("versionName=").map(str::to_owned))
+                }),
             service: if shizuku.is_some() {
                 self.service(s)?
             } else {
@@ -519,6 +585,18 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "explicit authorized phone only"]
+    fn phone_start() {
+        let serial = env::var("NRFR_AUTHORIZED_PHONE").unwrap();
+        let client = Client::begin(1);
+        assert!(client.installed(&serial, SHI).unwrap().is_some());
+        for _ in 0..2 {
+            client.start(&serial, &|s| println!("{s}")).unwrap();
+            println!("service {}", client.service(&serial).unwrap());
+        }
+    }
+
     #[test]
     #[ignore = "run alone from a test binary without bundled platform-tools"]
     fn external_sdk() {
@@ -548,9 +626,32 @@ mod tests {
                 .trim(),
             "1"
         );
-        for op in ["next", "shizuku", "start", "open"] {
-            let status = client.action(&serial, op, &base.join("resources")).unwrap();
-            assert_eq!(status.next, Some(status.code));
+        let cache = PathBuf::from(env::var_os("TEST_CACHE").unwrap());
+        let online = env::var("NRFR_TEST_UPGRADE").ok();
+        let ops = if online.is_some() {
+            vec!["update", "open"]
+        } else {
+            vec!["next", "shizuku", "manager", "start", "start", "open"]
+        };
+        for op in ops {
+            let expected = client.installed(&serial, NEXT).unwrap();
+            println!("{op}");
+            let status = client
+                .action(
+                    &serial,
+                    op,
+                    Request {
+                        resources: &base.join("resources"),
+                        cache: &cache,
+                        direct: true,
+                        expected,
+                        target: online.clone(),
+                        stage: &|s| println!("{s}"),
+                    },
+                )
+                .unwrap();
+            println!("installed {:?}", status.version);
+            assert!(status.next.is_some());
             if op == "start" {
                 assert_eq!(status.service, "sent");
             }
@@ -591,6 +692,7 @@ mod tests {
         assert!(allow_install(None, 8));
         assert!(allow_install(Some(7), 8));
         assert!(!allow_install(Some(9), 8));
+        assert!(!allow_install(Some(8), 8));
     }
     #[test]
     fn failure() {

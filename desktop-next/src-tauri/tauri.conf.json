@@ -1,6 +1,6 @@
 {
   "productName": "Nrfr Next",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "identifier": "io.github.feidiechifan.nrfrnext.desktop",
   "build": {
     "frontendDist": "../dist",

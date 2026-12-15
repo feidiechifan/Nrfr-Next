@@ -1,6 +1,6 @@
 [package]
 name = "nrfr-next-desktop"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2021"
 license = "Apache-2.0"
 
@@ -8,6 +8,9 @@ license = "Apache-2.0"
 tauri-build = "2"
 
 [dependencies]
+apksig-rs = "1.0.2"
+reqwest = {version="0.13", default-features=false, features=["blocking","native-tls","system-proxy"]}
+serde_json = "1"
 tauri = "2"
 serde = {version="1",features=["derive"]}
 sha2 = "0.10"

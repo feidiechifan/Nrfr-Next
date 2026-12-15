@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod adb;
+mod releases;
 mod tracker;
 use std::sync::Arc;
 #[tauri::command]
@@ -22,11 +23,26 @@ fn cancel(token: u64) {
     adb::cancel(token)
 }
 #[tauri::command]
+async fn desktop_update(direct: bool) -> Result<releases::Release, String> {
+    tauri::async_runtime::spawn_blocking(move || releases::latest(&releases::client(direct)?))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[derive(serde::Deserialize)]
+struct ActionArgs {
+    op: String,
+    direct: bool,
+    expected: Option<u32>,
+    target: Option<String>,
+}
+#[tauri::command]
 async fn action(
     token: u64,
     app: tauri::AppHandle,
     serial: String,
-    op: String,
+    args: ActionArgs,
+    stage: tauri::ipc::Channel<String>,
 ) -> Result<adb::Status, String> {
     let resources = app
         .path()
@@ -40,8 +56,26 @@ async fn action(
         .and_then(|exe| exe.parent().map(|p| p.join("resources")))
         .filter(|p| p.is_dir())
         .unwrap_or(resources);
+    let cache = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("apk");
     tauri::async_runtime::spawn_blocking(move || {
-        adb::Client::begin(token).action(&serial, &op, &resources)
+        adb::Client::begin(token).action(
+            &serial,
+            &args.op,
+            adb::Request {
+                resources: &resources,
+                cache: &cache,
+                direct: args.direct,
+                expected: args.expected,
+                target: args.target,
+                stage: &|msg| {
+                    let _ = stage.send(msg.into());
+                },
+            },
+        )
     })
     .await
     .map_err(|e| e.to_string())?
@@ -116,6 +150,7 @@ fn main() {
             action,
             track,
             cancel,
+            desktop_update,
             release_info,
             open_release
         ])
