@@ -122,3 +122,56 @@ jobs:
             desktop-next/packages/*.zip
             desktop-next/packages/*.tar.gz
           if-no-files-found: error
+  collect:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: candidate-*
+          merge-multiple: true
+          path: packages
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-inputs
+          path: inputs
+      - name: Check all archives against the verified APK
+        env:
+          APK_SHA: ${{ inputs.apk_sha256 }}
+        run: |
+          set -euo pipefail
+          echo "$APK_SHA  inputs/next.apk" | sha256sum -c -
+          android=$(jq -r '.elements[0].versionName' inputs/output-metadata.json)
+          mv inputs/next.apk "packages/Nrfr-Next-Android-$android.apk"
+          version=$(jq -r .version desktop-next/package.json)
+          echo "Draft" > notes.md
+          python3 scripts/release.py "$version" packages notes.md
+          cd packages
+          sha256sum -c SHA256SUMS.txt
+          sha256sum SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Attach verified packages only to the selected draft (never publish)
+        env:
+          DRAFT: ${{ inputs.draft_id }}
+          GH_TOKEN: ${{ github.token }}
+          APK_SHA: ${{ inputs.apk_sha256 }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version desktop-next/package.json)
+          cd packages
+          api="repos/$GITHUB_REPOSITORY/releases/$DRAFT"
+          gh api "$api" > ../draft.json
+          jq -e --arg sha "$GITHUB_SHA" --arg tag "v$version" --arg apk "sha256:${APK_SHA,,}" '
+            .draft and .tag_name == $tag and .target_commitish == $sha and
+            any(.assets[]; .digest == $apk)' ../draft.json >/dev/null
+          for file in Nrfr-Next-Desktop-* release-manifest.json SHA256SUMS.txt; do
+            hash="sha256:$(sha256sum "$file" | cut -d" " -f1)"
+            if jq -e --arg f "$file" --arg h "$hash" 'any(.assets[]; .name == $f and .digest == $h)' ../draft.json >/dev/null; then continue; fi
+            gh api -X POST -H 'Content-Type: application/octet-stream' --input "$file" \
+              "https://uploads.github.com/$api/assets?name=$file" | jq -e --arg h "$hash" '.digest == $h'
+          done

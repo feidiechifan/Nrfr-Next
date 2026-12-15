@@ -16,7 +16,7 @@
 
 创建以源码提交为目标的 `vX.Y.Z` 草稿，上传本地签名 APK。仅更新桌面端时，复用上次正式 APK 原件及其文件名和哈希。Android 更新时递增 versionCode，并同步更新桌面端。只有发生变化的组件才使用本次发行版本。
 
-手动运行 Native desktop candidates，输入草稿数字 ID 和本地 APK SHA-256。仅验证任务使用写权限读取草稿，不上传签名材料。收集四个 candidate 产物到 APK 所在目录。若两端均未变化，跳过构建并复用上一版全部五个文件。核对复用文件的原始哈希。在下方命令中替换版本、目录及说明文件。将生成的 release-body.md 全文填入草稿，保留隐藏清单，上传五个发行文件及两个校验文件，核对提交和哈希后手动发布。
+手动运行 Native desktop candidates，输入草稿数字 ID 和本地 APK SHA-256。仅验证与收集任务使用写权限读取草稿和附加已验证文件，不上传签名材料。收集四个 candidate 产物到 APK 所在目录。若两端均未变化，跳过构建并复用上一版全部五个文件。核对复用文件的原始哈希。在下方命令中替换版本、目录及说明文件。将生成的 release-body.md 全文填入草稿，保留隐藏清单，确认草稿中五个发行文件及两个校验文件齐全，核对提交和哈希后手动发布。
 
 `python scripts/release.py X.Y.Z DIRECTORY NOTES.md` → `release-manifest.json`, `SHA256SUMS.txt`, `release-body.md`
 
@@ -34,7 +34,7 @@ Keep the signed Android APK and the output metadata from the same build. For pre
 
 Target the source commit with a `vX.Y.Z` draft and attach the locally signed APK. For desktop-only changes, reuse the previous APK byte for byte under its original name. Android changes require a higher versionCode and a desktop rebuild. Only changed components take the new release version.
 
-Dispatch Native desktop candidates with the numeric draft ID and local APK SHA-256. Only the verification job needs write access to read drafts. Never upload signing credentials. Collect the four candidates beside the APK. If neither component changed, skip CI and reuse all five files. Verify reused hashes against the previous release. Substitute the version, directory and notes below. Use the full generated release-body.md including its hidden manifest. Attach the five binaries, JSON and checksum list, check the commit and digests, then publish manually.
+Dispatch Native desktop candidates with the numeric draft ID and local APK SHA-256. Only verification and collection need write access to read the draft and attach verified files. Never upload signing credentials. Collect the four candidates beside the APK. If neither component changed, skip CI and reuse all five files. Verify reused hashes against the previous release. Substitute the version, directory and notes below. Use the full generated release-body.md including its hidden manifest. Confirm the five binaries, JSON and checksum list are attached, check the commit and digests, then publish manually.
 
 `python scripts/release.py X.Y.Z DIRECTORY NOTES.md` → `release-manifest.json`, `SHA256SUMS.txt`, `release-body.md`
 
@@ -52,6 +52,6 @@ JDK 21 と Gradle 8.9 を別途インストールします。非公開 API の�
 
 対象コミットを指定して `vX.Y.Z` の下書きを作成し、ローカルで署名した APK を添付します。デスクトップ版のみの更新では前回の APK を同じ名前で再利用します。Android 版の更新時は versionCode を増やし、デスクトップ版も再ビルドします。更新するコンポーネントにだけ新しいバージョンを付けます。
 
-下書きの数値 ID と APK の SHA-256 を指定して Native desktop candidates を手動実行します。下書きの読み取りに書き込み権限を使うのは検証ジョブだけです。署名鍵やパスワードはアップロードしません。4 つの成果物を APK と同じディレクトリに置きます。両方とも変更がなければ CI を省略し、前回の 5 ファイルを再利用します。再利用時は前回のハッシュと照合してください。以下の引数を置き換え、生成した release-body.md を非表示のマニフェストごと本文に使います。5 ファイルと JSON、チェックサム一覧を添付し、コミットとハッシュを確認して手動で公開します。
+下書きの数値 ID と APK の SHA-256 を指定して Native desktop candidates を手動実行します。下書きの読み取りと検証済みファイルの添付に限り、検証・収集ジョブで書き込み権限を使います。署名鍵やパスワードはアップロードしません。4 つの成果物を APK と同じディレクトリに置きます。両方とも変更がなければ CI を省略し、前回の 5 ファイルを再利用します。再利用時は前回のハッシュと照合してください。以下の引数を置き換え、生成した release-body.md を非表示のマニフェストごと本文に使います。5 ファイルと JSON、チェックサム一覧が添付されていることを確認し、コミットとハッシュを確認して手動で公開します。
 
 `python scripts/release.py X.Y.Z DIRECTORY NOTES.md` → `release-manifest.json`, `SHA256SUMS.txt`, `release-body.md`

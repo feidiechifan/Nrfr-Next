@@ -45,7 +45,7 @@ else
   test -f "$res/resources/shizuku.apk"
   test -s "$res/resources/DEPENDENCIES.txt"
   exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
-  lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/$exe"
+  lipo "$app/Contents/MacOS/$exe" -verify_arch "$(uname -m)"
   test -x "$res/platform-tools/macos/adb"
   "$res/platform-tools/macos/adb" version
   ditto -c -k --keepParent "$app" "packages/$name.zip"
