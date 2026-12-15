@@ -82,8 +82,11 @@ export function Notes({version,locale}:{version:string;locale:Locale}) {
     try { return render(marked.lexer(localizedNotes(raw,locale),{breaks:true})); }
     catch { return localizedNotes(raw,locale); }
   },[raw,locale]);
+  if (failure === "暂无版本公告") {
+    return <div className="notes"><p>{t("暂无版本公告")}</p></div>;
+  }
   return <div className="notes">{failure ? <>
-    <p>{failure==="暂无版本公告" ? t("暂无版本公告") : error(failure)}</p>
+    <p>{error(failure)}</p>
     <button className="sub" onClick={()=>setRetry(n=>n+1)}>{t("重试")}</button>
   </> : raw ? content : t("正在检查…")}</div>;
 }
