@@ -55,8 +55,7 @@ internal class UpdateCache(private val prefs: SharedPreferences) {
     }
     fun save(release: Release?) = prefs.edit().putString("project", release?.project).putString("version", release?.version)
         .putString("notes", release?.notes).apply()
-    fun unseen(version: String) = !prefs.getBoolean("seen.$version", false)
-    fun seen(version: String) = prefs.edit().putBoolean("seen.$version", true).apply()
+
 }
 
 class Updates(app: Application) : AndroidViewModel(app) {
@@ -73,11 +72,6 @@ class Updates(app: Application) : AndroidViewModel(app) {
 
     init {
         if (cache.due(System.currentTimeMillis())) check()
-        else if (available && cache.unseen(latest!!.version)) open = true
-    }
-
-    fun displayed() {
-        if (available) cache.seen(latest!!.version)
     }
 
     fun check(manual: Boolean = false) {
@@ -89,21 +83,9 @@ class Updates(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 latest = withContext(Dispatchers.IO) {
-                    val conn = URL("https://api.github.com/repos/$repo/releases?per_page=100")
-                        .openConnection() as HttpsURLConnection
-                    try {
-                        conn.connectTimeout = 5000
-                        conn.readTimeout = 7000
-                        conn.instanceFollowRedirects = false
-                        conn.setRequestProperty("User-Agent", "Nrfr-Next-Android")
-                        require(conn.responseCode == 200)
-                        conn.inputStream.bufferedReader().use { androidRelease(JSONArray(it.readText())) }
-                    } finally {
-                        conn.disconnect()
-                    }
+                    fetchRelease(repo)
                 }
                 cache.save(latest)
-                if (!manual && available && cache.unseen(latest!!.version)) open = true
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -112,5 +94,20 @@ class Updates(app: Application) : AndroidViewModel(app) {
                 busy = false
             }
         }
+    }
+}
+
+internal fun fetchRelease(repo: String): Release {
+    val conn = URL("https://api.github.com/repos/$repo/releases?per_page=100")
+        .openConnection() as HttpsURLConnection
+    try {
+        conn.connectTimeout = 7000
+        conn.readTimeout = 10000
+        conn.instanceFollowRedirects = false
+        conn.setRequestProperty("User-Agent", "Nrfr-Next-Android")
+        require(conn.responseCode == 200) { "GitHub HTTP ${conn.responseCode}" }
+        return conn.inputStream.bufferedReader().use { requireNotNull(androidRelease(JSONArray(it.readText()))) }
+    } finally {
+        conn.disconnect()
     }
 }

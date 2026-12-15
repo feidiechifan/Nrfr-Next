@@ -28,13 +28,9 @@ class ReleaseTest {
         prefs.edit().clear().commit()
         UpdateCache(prefs).apply {
             save(result)
-            assertTrue(unseen(result.version))
-            seen(result.version)
             start(50000000)
         }
         UpdateCache(prefs).apply {
-            assertFalse(unseen(result.version))
-            assertTrue(unseen("1.11.0"))
             assertEquals(result,load())
             assertFalse(due(50000001))
             assertTrue(due(71600000))

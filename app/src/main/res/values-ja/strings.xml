@@ -109,9 +109,15 @@
     <string name="new_release">新しいバージョン</string>
     <string name="versions">現在 %1$s　最新 %2$s</string>
     <string name="check_updates">更新を確認</string>
-    <string name="update_failed">確認できません。しばらくしてから再試行してください。保存済みの情報は古い可能性があります。</string>
-    <string name="no_update">更新はありません</string>
+    <string name="update_failed">更新を確認できませんでした。接続を確認して再試行してください。</string>
+    <string name="no_update">最新バージョンです</string>
     <string name="no_notes">リリースノートなし</string>
-    <string name="download_release">GitHub でダウンロード</string>
+    <string name="download_release">ダウンロード</string>
     <string name="browser_error">ブラウザを開けません</string>
+    <string name="update_current">現在のバージョン %1$s</string>
+    <string name="view_release">リリースノートを見る</string>
+    <string name="update_later">後で</string>
+    <string name="update_retry">再試行</string>
+    <string name="image_unavailable">画像を読み込めません</string>
+    <string name="release_notes">リリースノート</string>
 </resources>

@@ -77,7 +77,7 @@ fun SettingsScreen(language: Language, onLanguage: (Language) -> Unit, onStyle: 
             Box {
                 Item(stringResource(if (updates.available) R.string.new_release else R.string.check_updates),
                     "v" + com.github.nrfr.BuildConfig.VERSION_NAME, icon = Icons.Default.Refresh) {
-                    if (updates.available) updates.open = true else updates.check(true)
+                    updates.check(true)
                 }
                 if (updates.available) Box(Modifier.padding(9.dp).align(Alignment.TopEnd)
                     .size(9.dp).background(androidx.compose.ui.graphics.Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape))
