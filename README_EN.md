@@ -41,7 +41,7 @@ My goal is to keep the app simple while giving you more control over how it look
 - **Favorites** — Save country or region and carrier combinations, pin or reorder them, and apply one with a tap.
 - **Four languages** — Follow your system language or choose Simplified Chinese, Traditional Chinese, English or Japanese.
 - **New desktop assistant** — Built with Rust, Tauri 2 and React, it detects devices, installs apps and starts Shizuku.
-- **Update checks** — The Android app and desktop assistant check for new versions independently.
+- **Update checks** — The Android app and desktop assistant each check their own version against a shared release manifest.
 
 ## Screenshots
 
