@@ -1,7 +1,7 @@
 {
   "name": "nrfr-next-desktop",
   "private": true,
-  "version": "1.2.5",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",

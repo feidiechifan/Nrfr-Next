@@ -1,6 +1,6 @@
-# Nrfr Next 桌面助手 1.2.5
+# Nrfr Next 桌面助手 2.0.0
 
-本地衍生版本。新版使用 Rust、Tauri 2、React 和 TypeScript。桌面助手版本独立于 Android，本包配套 Android 1.2.5。
+本地衍生版本。新版使用 Rust、Tauri 2、React 和 TypeScript。桌面助手版本独立于 Android，本包配套 Android 2.0.0。
 
 ## 使用
 

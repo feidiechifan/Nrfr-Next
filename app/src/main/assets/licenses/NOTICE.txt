@@ -1,4 +1,4 @@
-Nrfr Next 1.2.5
+Nrfr Next 2.0.0
 Derived from https://github.com/Ackites/Nrfr
 Copyright © 2024 Antkites. Apache License 2.0.
 Changes by feidiechifan include Root access, dual UI, profiles, updates and lifecycle handling.
