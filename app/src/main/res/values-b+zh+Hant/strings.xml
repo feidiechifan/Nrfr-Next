@@ -7,7 +7,6 @@
     <string name="about">關於 Nrfr Next</string>
     <string name="description">透過 Shizuku 或 Root 修改系統讀取的 SIM 卡國家碼和電信業者名稱。支援雙卡，可分別設定或還原。適用於 Android 8 以上版本。</string>
     <string name="author">原作者</string>
-    <string name="source">開放原始碼</string>
     <string name="project">前往專案首頁</string>
     <string name="no_browser">無法開啟連結，請檢查瀏覽器。</string>
     <string name="permission">選擇授權方式</string>
@@ -17,7 +16,6 @@
     <string name="reset">還原設定</string>
     <string name="save">儲存並套用</string>
     <string name="reset_submitted">已送出還原要求。若仍顯示舊地區，請重新啟動手機後確認。</string>
-    <string name="submitted">已送出，請確認目前設定。</string>
     <string name="loading">正在讀取電信業者設定…</string>
     <string name="no_sim">未偵測到可用的 SIM 卡。</string>
     <string name="retry">重新讀取</string>
@@ -59,7 +57,6 @@
     <string name="verified">已套用並確認設定。</string>
     <string name="unconfirmed">無法確認寫入結果，請重新讀取。下方保留上次讀取的值。</string>
     <string name="appearance">外觀</string>
-    <string name="display">顯示模式</string>
     <string name="light">淺色</string>
     <string name="dark">深色</string>
     <string name="black">AMOLED 純黑</string>
@@ -73,7 +70,6 @@
     <string name="monet">系統動態取色</string>
     <string name="monet_min">需要 Android 12 以上版本</string>
     <string name="applying">正在套用並確認設定…</string>
-    <string name="restore_pending">已要求還原，請確認設定。若地區未更新，請重啟手機。</string>
     <string name="compat">改用 Shizuku（選用）</string>
     <string name="upstream">上游專案</string>
     <string name="shell_denied">電話服務拒絕 Shell 寫入。請使用 Root，或用 Root 啟動 Shizuku。</string>
@@ -109,4 +105,13 @@
     <string name="art_geo">D 幾何線稿</string>
     <string name="art_color">B 半透明插畫</string>
     <string name="art_pastel">E 淡彩插畫</string>
+    <string name="updates">軟體更新</string>
+    <string name="new_release">發現新版本</string>
+    <string name="versions">目前版本 %1$s　最新版本 %2$s</string>
+    <string name="check_updates">檢查更新</string>
+    <string name="update_failed">檢查失敗，請稍後再試。已儲存的版本資訊可能過期。</string>
+    <string name="no_update">暫無新版本</string>
+    <string name="no_notes">暫無更新說明</string>
+    <string name="download_release">前往 GitHub 下載</string>
+    <string name="browser_error">無法開啟瀏覽器</string>
 </resources>

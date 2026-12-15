@@ -36,6 +36,11 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.description))
             }
         }
+        Heading("Nrfr Next")
+        Group {
+            val repository = LocalUpdates.current.repo
+            Item("GitHub", repository) { visit("https://github.com/$repository") }
+        }
         Heading(stringResource(R.string.author))
         Group {
             Item("Antkites", "GitHub  ·  Ackites") { visit("https://github.com/Ackites") }

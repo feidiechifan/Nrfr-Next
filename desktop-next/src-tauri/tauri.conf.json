@@ -1,0 +1,42 @@
+{
+  "productName": "Nrfr Next",
+  "version": "1.2.5",
+  "identifier": "io.github.feidiechifan.nrfrnext.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Nrfr Next",
+        "width": 884,
+        "height": 674,
+        "minWidth": 620,
+        "minHeight": 550,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https://api.github.com"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
+    "resources": {
+      "payload/NOTICE": "resources/NOTICE",
+      "payload/ASSET-LICENSE.md": "resources/ASSET-LICENSE.md",
+      "payload/LICENSE": "resources/LICENSE",
+      "payload/DEPENDENCIES.txt": "resources/DEPENDENCIES.txt",
+      "payload/THIRD-PARTY.md": "resources/THIRD-PARTY.md",
+      "payload/nrfr-next.apk": "resources/nrfr-next.apk",
+      "payload/shizuku.apk": "resources/shizuku.apk",
+      "payload/platform-tools/": "platform-tools/"
+    }
+  }
+}

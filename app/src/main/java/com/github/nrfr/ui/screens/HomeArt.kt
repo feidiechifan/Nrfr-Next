@@ -85,11 +85,11 @@ internal fun HomeArt() {
                 }
             }
         }
-        Canvas(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Canvas(Modifier.fillMaxSize()) {
             val image = artwork ?: return@Canvas
-            val w = minOf(size.width * 1.40f, size.height * 1.24f, 980.dp.toPx()).roundToInt()
+            val w = minOf(size.width * 1.56f, size.height * 1.52f, 980.dp.toPx()).roundToInt()
             val h = w / 2
-            val bottom = size.height - 34.dp.toPx()
+            val bottom = size.height
             val top = bottom - h
             drawImage(image, dstOffset = IntOffset(size.width.toInt() - w, top.roundToInt()),
                 dstSize = IntSize(w, h), colorFilter = tint, alpha = opacity)

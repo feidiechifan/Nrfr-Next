@@ -1,0 +1,105 @@
+name: Native desktop candidates
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: Public HTTPS URL for signed Android APK (no secrets)
+        required: true
+        type: string
+      apk_sha256:
+        description: SHA-256 obtained locally after signing
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify APK and reconstruct metadata
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          APK_SHA: ${{ inputs.apk_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $APK_URL == https://* && $APK_SHA =~ ^[[:xdigit:]]{64}$ ]]
+          mkdir inputs
+          cd inputs
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 --max-filesize 67108864 -o next.apk "$APK_URL"
+          echo "$APK_SHA  next.apk" | sha256sum -c -
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 -o shizuku.apk https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk
+          echo '6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f  shizuku.apk' | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs next.apk > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: d82b62137983e37b89b4e821ee24f071e78d5e0c4204125c5eede0f46f73b869' cert.txt
+          "$tools/aapt" dump badging next.apk > badging.txt
+          python3 - <<'PY'
+          import json,re
+          row = open("badging.txt",encoding="utf-8").readline()
+          match = re.match(r"package: name='(io\.github\.feidiechifan\.nrfrnext)' versionCode='(\d+)' versionName='(\d+\.\d+\.\d+)'",row)
+          if not match: raise SystemExit("Unexpected package or Android version")
+          app,code,v = match.groups()
+          with open("output-metadata.json","w") as f:
+              json.dump(dict(applicationId=app,elements=[dict(versionCode=int(code),versionName=v)]),f)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-inputs
+          path: |
+            inputs/*.apk
+            inputs/output-metadata.json
+          retention-days: 1
+          if-no-files-found: error
+  build:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, ubuntu-24.04, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-inputs
+          path: inputs
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev build-essential libxdo-dev
+      - working-directory: desktop-next
+        shell: bash
+        env:
+          APK_SHA: ${{ inputs.apk_sha256 }}
+        run: |
+          set -euo pipefail
+          node -e "const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('../inputs/next.apk')).digest('hex');if(hash!==process.env.APK_SHA.toLowerCase())process.exit(1)"
+          mkdir -p ../app/build/outputs/apk/release
+          cp ../inputs/output-metadata.json ../app/build/outputs/apk/release/
+          rustup default stable
+          rustup component add rustfmt clippy
+          npm ci
+          node prepare.mjs ../inputs/next.apk ../inputs/shizuku.apk
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: desktop-next
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'tools.zip'
+          Invoke-WebRequest 'https://dl.google.com/android/repository/platform-tools_r37.0.0-win.zip' -OutFile $archive
+          ./package-windows.ps1 -Archive $archive -OutputDir "$PWD/packages"
+      - if: runner.os != 'Windows'
+        working-directory: desktop-next
+        run: bash package-unix.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.runner }}
+          path: |
+            desktop-next/packages/*.zip
+            desktop-next/packages/*.tar.gz
+          if-no-files-found: error

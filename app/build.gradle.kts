@@ -9,18 +9,17 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.github.nrfr"
+        applicationId = "io.github.feidiechifan.nrfrnext"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7 //版本更新 +1
-        versionName = "1.2.2"
+        versionCode = 10 //版本更新 +1
+        versionName = "1.2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Optional debug install alongside an upstream build signed with a different key.
+    buildTypes.getByName("debug").applicationIdSuffix = ".debug"
     if (providers.gradleProperty("sideBySide").isPresent) {
-        buildTypes.getByName("debug").applicationIdSuffix = ".root"
         sourceSets.getByName("debug").res.srcDir("src/sideBySide/res")
     }
 
@@ -43,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -56,6 +56,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
 
+    implementation("dev.rikka.shizuku:aidl:13.1.5")
     // Shizuku
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
@@ -68,4 +69,14 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+
+// Keep existing test installations upgradable with -PsideBySide.
+androidComponents {
+    if (providers.gradleProperty("sideBySide").isPresent) {
+        onVariants(selector().withBuildType("debug")) {
+            it.applicationId.set("com.github.nrfr.root")
+        }
+    }
 }

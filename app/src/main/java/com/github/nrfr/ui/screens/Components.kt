@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
+import com.github.nrfr.ui.theme.Display
+import com.github.nrfr.ui.theme.LocalAppearance
 import com.github.nrfr.ui.theme.LocalMiuix
 
 internal val colors @Composable get() = MaterialTheme.colorScheme
@@ -44,7 +46,6 @@ internal fun Page(
         )
     }
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        if (home) HomeArt()
         Column(Modifier.safeDrawingPadding().imePadding().wrapContentWidth().widthIn(max = 680.dp)) {
             // Match the gear's visual inset, including while the settings button is busy.
             val start = if (back == null) gutter + 14.dp else gutter
@@ -57,11 +58,19 @@ internal fun Page(
                     lineHeight = 26.sp, fontWeight = if (miui) FontWeight.Medium else FontWeight.Bold)
                 actions?.invoke(this)
                 if (settings != null) IconButton(onClick = settings) {
-                    Icon(Icons.Default.Settings, stringResource(R.string.settings))
+                    Box {
+                        Icon(Icons.Default.Settings, stringResource(R.string.settings))
+                        if (LocalUpdates.current.available) Box(Modifier.align(Alignment.TopEnd)
+                            .size(9.dp).background(Color(0xFFE53935), CircleShape))
+                    }
                 }
             }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = gutter, vertical = 10.dp)) {
-                body()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (home) HomeArt()
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = gutter, vertical = 10.dp)) {
+                    body()
+                }
             }
             buttons()
         }
@@ -78,7 +87,12 @@ internal fun Heading(title: String) {
 @Composable
 internal fun Group(home: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (miui) 20.dp else 28.dp))
-        .background(if (!miui) Color.Transparent else if (home) colors.surface.homeSurface() else colors.surface),
+        .background(when {
+            !miui -> Color.Transparent
+            !home -> colors.surface
+            LocalAppearance.current.display == Display.Black -> colors.surface.copy(alpha = .35f)
+            else -> colors.surface.homeSurface()
+        }),
         verticalArrangement = Arrangement.spacedBy(if (miui) 0.dp else 3.dp), content = content)
 }
 

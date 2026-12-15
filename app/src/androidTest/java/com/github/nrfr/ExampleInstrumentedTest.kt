@@ -21,7 +21,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertTrue(appContext.packageName in setOf("com.github.nrfr", "com.github.nrfr.root"))
+        assertTrue(appContext.packageName in setOf("io.github.feidiechifan.nrfrnext.debug", "com.github.nrfr.root"))
     }
 
     @Test

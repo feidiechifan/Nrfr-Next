@@ -1,0 +1,11 @@
+Nrfr Next 1.2.5
+Derived from Nrfr by Ackites, Copyright 2024 Antkites
+https://github.com/Ackites/Nrfr/tree/c8044fe7d42beea496d66fae43b9683fcf942ce4
+Changes by feidiechifan: Android application identity, Root and Shizuku handling,
+SIM profiles, localization, interface, artwork and update checks. The former
+Go/Wails desktop program was replaced by a Rust/Tauri and React application.
+No endorsement by upstream authors or third-party projects is implied.
+
+Software: Apache License 2.0 (LICENSE). See ASSET-LICENSE.md for Nefi artwork.
+Third-party components keep their own terms. See desktop-next/THIRD-PARTY.md
+(resources/THIRD-PARTY.md in desktop packages) and Android assets/licenses.

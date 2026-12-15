@@ -1,6 +1,6 @@
 package com.github.nrfr
 
-import android.content.pm.PackageManager
+import androidx.activity.viewModels
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -10,7 +10,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.github.nrfr.manager.PermissionMode
 import com.github.nrfr.ui.*
 import com.github.nrfr.ui.screens.AboutScreen
 import com.github.nrfr.ui.screens.MainScreen
@@ -23,13 +22,11 @@ import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
     private var language by mutableStateOf(Language.System)
-    private var ready by mutableStateOf(false)
-    private var mode by mutableStateOf(PermissionMode.Root)
-    private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, result ->
-        ready = result == PackageManager.PERMISSION_GRANTED
-    }
-    private val received = Shizuku.OnBinderReceivedListener { checkShizukuStatus() }
-    private val died = Shizuku.OnBinderDeadListener { ready = false }
+    private val access by viewModels<AccessState>()
+    private val updates by viewModels<Updates>()
+    private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, _ -> access.binderChanged() }
+    private val received = Shizuku.OnBinderReceivedListener { access.binderChanged() }
+    private val died = Shizuku.OnBinderDeadListener { access.binderChanged() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,18 +34,9 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             HiddenApiBypass.addHiddenApiExemptions("L", "I")
         }
-        val preferences = getSharedPreferences("permissions", MODE_PRIVATE)
-        mode = PermissionMode.entries.find { it.name == preferences.getString("mode", null) }
-            ?: PermissionMode.Root
         Shizuku.addRequestPermissionResultListener(permissionListener)
         Shizuku.addBinderDeadListener(died)
-        Shizuku.addBinderReceivedListenerSticky(received)
-
-        fun select(next: PermissionMode) {
-            mode = next
-            preferences.edit().putString("mode", next.name).apply()
-            checkShizukuStatus()
-        }
+        Shizuku.addBinderReceivedListener(received)
 
         language = languageChoice()
         val appearance = getSharedPreferences("appearance", MODE_PRIVATE)
@@ -61,19 +49,23 @@ class MainActivity : ComponentActivity() {
             LocalizedContent(language) {
                 NrfrTheme(this@MainActivity, miuix, theme) {
                     val settings = { page = "settings" }
-                    if (mode != PermissionMode.Shizuku || ready) {
-                        key(mode) { MainScreen(mode, ::select, settings, page == "home") }
-                    } else if (page == "home") {
-                        ShizukuNotReadyScreen(::checkShizukuStatus, settings) { select(PermissionMode.Root) }
-                    }
-                    when (page) {
-                        "settings" -> SettingsScreen(
-                            language, { setLanguage(it); language = it },
-                            { miuix = it; appearance.edit().putBoolean("miuix", it).apply() },
-                            theme, { theme = it; it.save(appearance) },
-                            { page = "about" }, ::back
-                        )
-                        "about" -> AboutScreen(::back)
+                    val mode = access.mode
+                    CompositionLocalProvider(com.github.nrfr.ui.screens.LocalUpdates provides updates) {
+                        com.github.nrfr.ui.screens.UpdateDialog()
+                        if (access.cards != null) {
+                            key(mode) { MainScreen(mode, access::select, settings, page == "home", access) }
+                        } else if (page == "home") {
+                            ShizukuNotReadyScreen(access, settings)
+                        }
+                        when (page) {
+                            "settings" -> SettingsScreen(
+                                language, { setLanguage(it); language = it },
+                                { miuix = it; appearance.edit().putBoolean("miuix", it).apply() },
+                                theme, { theme = it; it.save(appearance) },
+                                { page = "about" }, ::back
+                            )
+                            "about" -> AboutScreen(::back)
+                        }
                     }
                 }
             }
@@ -90,15 +82,14 @@ class MainActivity : ComponentActivity() {
         language = languageChoice()
     }
 
-    private fun checkShizukuStatus() {
-        if (mode != PermissionMode.Shizuku) return
-        ready = false
-        if (Shizuku.pingBinder()) {
-            runCatching {
-                ready = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-                if (!ready) Shizuku.requestPermission(0)
-            }
-        }
+    override fun onStart() {
+        super.onStart()
+        access.enter()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) access.leave()
+        super.onStop()
     }
 
     override fun onDestroy() {

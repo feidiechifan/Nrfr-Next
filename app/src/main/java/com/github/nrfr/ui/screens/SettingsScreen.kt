@@ -72,6 +72,18 @@ fun SettingsScreen(language: Language, onLanguage: (Language) -> Unit, onStyle: 
             }
         }
         Spacer(Modifier.height(12.dp))
+        val updates = LocalUpdates.current
+        Group {
+            Box {
+                Item(stringResource(if (updates.available) R.string.new_release else R.string.check_updates),
+                    "v" + com.github.nrfr.BuildConfig.VERSION_NAME, icon = Icons.Default.Refresh) {
+                    if (updates.available) updates.open = true else updates.check(true)
+                }
+                if (updates.available) Box(Modifier.padding(9.dp).align(Alignment.TopEnd)
+                    .size(9.dp).background(androidx.compose.ui.graphics.Color(0xFFE53935), androidx.compose.foundation.shape.CircleShape))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         Group { Item(stringResource(R.string.about), icon = Icons.Default.Info, onClick = onAbout) }
     }
 }

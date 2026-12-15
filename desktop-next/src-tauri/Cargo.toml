@@ -1,0 +1,23 @@
+[package]
+name = "nrfr-next-desktop"
+version = "1.2.5"
+edition = "2021"
+license = "Apache-2.0"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+serde = {version="1",features=["derive"]}
+sha2 = "0.10"
+tempfile = "3"
+wait-timeout = "0.2"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+strip = true
+opt-level = 2

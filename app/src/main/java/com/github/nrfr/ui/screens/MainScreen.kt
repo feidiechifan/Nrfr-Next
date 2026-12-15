@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.github.nrfr.R
 import com.github.nrfr.data.StartupPreferences
+import com.github.nrfr.ui.theme.Display
 import com.github.nrfr.ui.theme.LocalAppearance
 import androidx.compose.ui.res.painterResource
 import com.github.nrfr.data.Profile
@@ -35,7 +36,7 @@ import kotlinx.coroutines.*
 import java.util.Locale
 
 @Composable
-fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings: () -> Unit, visible: Boolean) {
+fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings: () -> Unit, visible: Boolean, access: com.github.nrfr.AccessState) {
     val context = LocalContext.current
     var subId by rememberSaveable { mutableStateOf<Int?>(null) }
     var draft by remember { mutableStateOf(Profile("", "")) }
@@ -56,7 +57,8 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     val app = context.applicationContext
     val manager = remember(app, mode) { CarrierConfigManager(app, mode) }
     val scope = rememberCoroutineScope()
-    var simCards by remember { mutableStateOf(emptyList<SimCardInfo>()) }
+    val simCards = access.cards ?: return
+    val session = access.generation
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var failure by remember { mutableStateOf<Int?>(null) }
@@ -68,7 +70,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     val profiles = remember(app) { Profiles(app) }
     fun refresh(target: SimCardInfo? = null, requested: Profile? = null,
                 openPicker: Boolean = false, pick: SimCardInfo? = null) {
-        if (busy) return
+        if (busy || session != access.generation) return
         busy = true
         fallback = null
         failure = null
@@ -95,11 +97,12 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                     }
                     null
                 }
+                if (session != access.generation) return@launch
                 if (result == null) {
                     failure = R.string.unconfirmed
                     return@launch
                 }
-                simCards = result
+                access.cards = result
                 if (result.none { it.subId == subId }) subId = null
                 if (result.isEmpty()) initial = true
                 if (initial && result.isNotEmpty()) {
@@ -145,14 +148,14 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
     }
     // Check live slot IDs without spawning su twice for every picker interaction.
     fun choose(pick: SimCardInfo? = null) {
-        if (busy) return
+        if (busy || session != access.generation) return
         scope.launch {
             val unchanged = withContext(Dispatchers.IO) {
                 try { manager.sameSubscriptions(simCards) }
                 catch (_: Exception) { false }
                 catch (_: LinkageError) { false }
             }
-            if (busy) return@launch
+            if (busy || session != access.generation) return@launch
             if (!unchanged) refresh(openPicker = pick == null, pick = pick)
             else if (pick == null) choosing = true
             else {
@@ -164,31 +167,22 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
             }
         }
     }
-    LaunchedEffect(manager) { refresh() }
+    LaunchedEffect(manager) {
+        if (initial && simCards.isNotEmpty()) {
+            val selected = startup.mode.resolve(simCards, startup.last)
+            subId = selected?.subId
+            if (selected != null && startup.mode.preferred(startup.last)?.let { it != selected.slot } == true)
+                fallback = selected.slot
+            initial = false
+        }
+    }
 
     if (!visible) return
     val card = simCards.find { it.subId == subId }
     Page(stringResource(R.string.app_name), home = true, settings = if (busy) null else settings, actions = {
-        var expanded by remember { mutableStateOf(false) }
-        Box {
-            TextButton(onClick = { expanded = true }, enabled = !busy,
-                colors = ButtonDefaults.textButtonColors(containerColor = colors.surface)) {
-                if (LocalConfiguration.current.screenWidthDp / LocalConfiguration.current.fontScale > 350)
-                    Icon(Icons.Default.Lock, stringResource(R.string.permission), Modifier.size(16.dp))
-                Text(mode.name, Modifier.padding(start = 6.dp))
-                Icon(Icons.Default.ArrowDropDown, null)
-            }
-            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                listOf(PermissionMode.Root, PermissionMode.Shizuku).forEach { option ->
-                    DropdownMenuItem(text = { Text(option.name) }, onClick = {
-                        expanded = false
-                        if (mode != option) onMode(option)
-                    })
-                }
-            }
-        }
-    }, footer = {
-        if (simCards.isNotEmpty()) {
+        PermissionSelector(mode, busy, onMode)
+    }, footer = if (simCards.isEmpty()) null else {
+        {
             Action(stringResource(R.string.reset), Modifier.weight(1f).fillMaxHeight(), !busy && card != null, secondary = true) {
                 if (card != null) refresh(card)
             }
@@ -204,23 +198,16 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
             if (simCards.isEmpty()) return@Page
         }
         if (failure != null || simCards.isEmpty()) {
-            Surface(shape = RoundedCornerShape(if (miui) 20.dp else 28.dp), color = colors.surface.homeSurface()) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.Lock, null, tint = colors.primary)
-                    Text(mode.name, style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(failure ?: R.string.no_sim), color = colors.onSurface)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Action(stringResource(R.string.retry), Modifier.fillMaxWidth()) { refresh() }
-            if (simCards.isEmpty()) {
-                if (mode == PermissionMode.Root && failure != null) {
-                    TextButton({ onMode(PermissionMode.Shizuku) }, Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.compat))
-                    }
-                }
-                return@Page
-            }
+            val offerShizuku = simCards.isEmpty() && mode == PermissionMode.Root && failure != null
+            PermissionNotice(
+                title = if (offerShizuku) stringResource(R.string.permission) else mode.name,
+                message = stringResource(failure ?: R.string.no_sim),
+                retry = stringResource(R.string.retry),
+                onRetry = { refresh() },
+                alternative = if (offerShizuku) stringResource(R.string.compat) else null,
+                onSwitch = { onMode(PermissionMode.Shizuku) }
+            )
+            if (simCards.isEmpty()) return@Page
         }
         SimPanel(card, simCards, !busy, choosing,
             open = { choose() }, dismiss = { choosing = false },
@@ -236,7 +223,7 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
         if (card != null) {
             Favorites(profiles, card, busy) { refresh(card, it) }
         }
-        if (busy) return@Page
+        if (busy || session != access.generation) return@Page
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Heading(stringResource(R.string.overrides))
             Spacer(Modifier.weight(1f))
@@ -248,7 +235,8 @@ fun MainScreen(mode: PermissionMode, onMode: (PermissionMode) -> Unit, settings:
                 notice = null
             }
         }
-        Text(stringResource(R.string.hint), Modifier.background(colors.background.copy(alpha = .48f), RoundedCornerShape(12.dp))
+        val hintAlpha = if (LocalAppearance.current.display == Display.Black) 0f else .48f
+        Text(stringResource(R.string.hint), Modifier.background(colors.background.copy(alpha = hintAlpha), RoundedCornerShape(12.dp))
                 .padding(horizontal = 10.dp, vertical = 12.dp),
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
@@ -265,7 +253,7 @@ private fun SimPanel(card: SimCardInfo?, cards: List<SimCardInfo>, enabled: Bool
     val status = stringResource(if (card == null) R.string.no_selection else R.string.no_override)
     BoxWithConstraints {
         Column(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(if (miui) 20.dp else 34.dp))
-            .background(colors.primaryContainer.homeSurface())
+            .background(colors.primaryContainer)
             .clickable(enabled = enabled) { if (expanded) dismiss() else open() }
             .padding(horizontal = if (miui) 15.dp else 20.dp, vertical = if (miui) 14.dp else 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -341,7 +329,7 @@ private fun SimBadge(size: Dp) {
     }
 }
 
-private fun errorMessage(e: Throwable, mode: PermissionMode): Int {
+internal fun errorMessage(e: Throwable, mode: PermissionMode): Int {
     val detail = e.message.orEmpty()
     return when {
         e is LinkageError || "NoSuchMethod" in detail || "AbstractMethodError" in detail || "NoSuchField" in detail -> R.string.unsupported

@@ -1,0 +1,11 @@
+Nrfr Next 1.2.5
+Derived from https://github.com/Ackites/Nrfr
+Copyright © 2024 Antkites. Apache License 2.0.
+Changes by feidiechifan include Root access, dual UI, profiles, updates and lifecycle handling.
+AndroidX / Jetpack Compose / Material 3: https://android.googlesource.com/platform/frameworks/support/
+Kotlin: https://github.com/JetBrains/kotlin
+AndroidHiddenApiBypass 4.3: https://github.com/LSPosed/AndroidHiddenApiBypass
+These projects use Apache-2.0. See Apache-2.0.txt.
+Shizuku API, provider, AIDL and shared 13.1.5: https://github.com/RikkaApps/Shizuku-API
+See Shizuku-API.txt for the MIT license.
+No separate license to reuse third-party artwork or trademarks is implied.

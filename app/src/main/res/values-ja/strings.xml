@@ -7,7 +7,6 @@
     <string name="about">Nrfr Next について</string>
     <string name="description">Shizuku または Root を使って、Android が認識する SIM の国コードと通信事業者名を変更できます。デュアル SIM に対応し、SIM ごとに設定やリセットができます。Android 8 以降に対応しています。</string>
     <string name="author">原作者</string>
-    <string name="source">オープンソース</string>
     <string name="project">GitHub でプロジェクトを開く</string>
     <string name="no_browser">リンクを開けません。ブラウザを確認してください。</string>
     <string name="permission">権限の取得方法</string>
@@ -17,7 +16,6 @@
     <string name="reset">元に戻す</string>
     <string name="save">保存して適用</string>
     <string name="reset_submitted">リセットを要求しました。以前の地域が表示される場合は、端末を再起動して確認してください。</string>
-    <string name="submitted">変更を送信しました。現在の設定を確認してください。</string>
     <string name="loading">通信事業者の設定にアクセスしています…</string>
     <string name="no_sim">利用可能な SIM が見つかりません。</string>
     <string name="retry">再読み込み</string>
@@ -59,7 +57,6 @@
     <string name="verified">適用した設定を確認しました。</string>
     <string name="unconfirmed">変更を確認できません。前回の値を表示しています。再読み込みしてください。</string>
     <string name="appearance">外観</string>
-    <string name="display">表示モード</string>
     <string name="light">ライト</string>
     <string name="dark">ダーク</string>
     <string name="black">AMOLED ブラック</string>
@@ -73,7 +70,6 @@
     <string name="monet">ダイナミックカラー</string>
     <string name="monet_min">Android 12 以降が必要です</string>
     <string name="applying">設定を適用して確認しています…</string>
-    <string name="restore_pending">リセットを要求しました。地域が更新されない場合は再起動してください。</string>
     <string name="compat">Shizuku に切り替える（任意）</string>
     <string name="upstream">派生元プロジェクト</string>
     <string name="shell_denied">電話サービスが Shell の書き込みを拒否しました。Root を使うか、Root で Shizuku を起動してください。</string>
@@ -109,4 +105,13 @@
     <string name="art_geo">D 幾何学</string>
     <string name="art_color">B イラスト</string>
     <string name="art_pastel">E パステル</string>
+    <string name="updates">ソフトウェア更新</string>
+    <string name="new_release">新しいバージョン</string>
+    <string name="versions">現在 %1$s　最新 %2$s</string>
+    <string name="check_updates">更新を確認</string>
+    <string name="update_failed">確認できません。しばらくしてから再試行してください。保存済みの情報は古い可能性があります。</string>
+    <string name="no_update">更新はありません</string>
+    <string name="no_notes">リリースノートなし</string>
+    <string name="download_release">GitHub でダウンロード</string>
+    <string name="browser_error">ブラウザを開けません</string>
 </resources>

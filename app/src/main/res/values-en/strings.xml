@@ -7,7 +7,6 @@
     <string name="about">About Nrfr Next</string>
     <string name="description">Use Shizuku or Root to change the SIM country code and carrier name reported by Android. Set or restore each SIM separately on Android 8 and later.</string>
     <string name="author">Original author</string>
-    <string name="source">Open source</string>
     <string name="project">View project on GitHub</string>
     <string name="no_browser">Unable to open the link. Check your browser.</string>
     <string name="permission">Choose access method</string>
@@ -17,7 +16,6 @@
     <string name="reset">Restore</string>
     <string name="save">Apply changes</string>
     <string name="reset_submitted">Restore requested. If the previous region still appears, restart your phone and check again.</string>
-    <string name="submitted">Changes submitted. Check the current settings.</string>
     <string name="loading">Accessing carrier settings…</string>
     <string name="no_sim">No active SIM found.</string>
     <string name="retry">Read again</string>
@@ -59,7 +57,6 @@
     <string name="verified">Applied and verified.</string>
     <string name="unconfirmed">Could not verify the change. Showing the last reading. Refresh to check.</string>
     <string name="appearance">Appearance</string>
-    <string name="display">Display mode</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
     <string name="black">AMOLED black</string>
@@ -73,7 +70,6 @@
     <string name="monet">Dynamic color</string>
     <string name="monet_min">Requires Android 12 or later</string>
     <string name="applying">Applying and verifying…</string>
-    <string name="restore_pending">Restore requested. Check the result and restart if the region is stale.</string>
     <string name="compat">Use Shizuku instead (optional)</string>
     <string name="upstream">Upstream project</string>
     <string name="shell_denied">Telephony blocked writes from the shell. Use Root or start Shizuku with root access.</string>
@@ -109,4 +105,13 @@
     <string name="art_geo">D · Geometric</string>
     <string name="art_color">B · Illustration</string>
     <string name="art_pastel">E · Pastel</string>
+    <string name="updates">Software update</string>
+    <string name="new_release">Update available</string>
+    <string name="versions">Current %1$s · Latest %2$s</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="update_failed">Check failed. Try again later. Saved details may be outdated.</string>
+    <string name="no_update">No updates available</string>
+    <string name="no_notes">No release notes</string>
+    <string name="download_release">Download on GitHub</string>
+    <string name="browser_error">Cannot open browser</string>
 </resources>
