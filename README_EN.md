@@ -84,7 +84,7 @@ Check GitHub Releases for the packages currently available. Linux and macOS stil
 
 ## Compatibility
 
-Installation requires Android 8.0 or later. What works depends on your Android version and the manufacturer’s software. The table combines results from several versions. On a OnePlus phone, I retested SIM reads and the loss and restoration of root access in 1.2.5.
+Android 8.0 is the minimum supported installation version. Actual functionality depends on the Android version and manufacturer ROM. The table below summarizes compatibility testing across physical devices and emulators.
 
 | Android version | Root | Shizuku started via ADB |
 | --- | --- | --- |
