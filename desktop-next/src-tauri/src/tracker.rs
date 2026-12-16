@@ -63,7 +63,7 @@ fn request(stream: &mut TcpStream, name: &str) -> Result<(), String> {
     let t = Some(Duration::from_secs(3));
     stream.set_read_timeout(t).map_err(|e| e.to_string())?;
     stream.set_write_timeout(t).map_err(|e| e.to_string())?;
-    write!(stream, "{:04x}{}", name.len(), name).map_err(|e| e.to_string())?;
+    write!(stream, "{:04x}{}", name.len(), name).map_err(connection_error)?;
     let mut reply = [0; 4];
     stream
         .read_exact(&mut reply)
@@ -74,21 +74,53 @@ fn request(stream: &mut TcpStream, name: &str) -> Result<(), String> {
         _ => Err("ADB 端口响应异常".into()),
     }
 }
-fn connect() -> std::io::Result<TcpStream> {
-    let addr = address().map_err(|e| std::io::Error::new(ErrorKind::InvalidInput, e))?;
-    TcpStream::connect_timeout(&addr, Duration::from_secs(2))
+fn connection_error(e: std::io::Error) -> String {
+    match e.kind() {
+        ErrorKind::TimedOut | ErrorKind::WouldBlock => "连接本机 ADB 服务超时",
+        ErrorKind::ConnectionRefused => "本机 ADB 服务未接受连接",
+        ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted | ErrorKind::BrokenPipe => {
+            "ADB 服务已断开"
+        }
+        _ => "无法连接本机 ADB 服务",
+    }
+    .into()
 }
-pub fn compatible() -> Result<bool, String> {
-    let mut s = match connect() {
+
+fn connect(addr: SocketAddr) -> std::io::Result<TcpStream> {
+    // On Windows a refused loopback connection can take over two seconds.
+    TcpStream::connect_timeout(&addr, Duration::from_secs(5))
+}
+
+fn probe(mut dial: impl FnMut() -> std::io::Result<TcpStream>) -> Result<bool, String> {
+    // A timeout alone is never permission to start another server.
+    let result = match dial() {
+        Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock) => dial(),
+        other => other,
+    };
+    let mut s = match result {
         Ok(s) => s,
         Err(e) if e.kind() == ErrorKind::ConnectionRefused => return Ok(false),
-        Err(e) => return Err(e.to_string()),
+        Err(e) => return Err(connection_error(e)),
     };
     request(&mut s, "host:version")?;
     if frame(&mut s)? != "0029" {
         return Err("已有 ADB 服务协议不兼容，已保留该服务。".into());
     }
     Ok(true)
+}
+
+pub fn ensure_server() -> Result<(), String> {
+    // Manual refresh and the device watcher can race during first launch.
+    static START: Mutex<()> = Mutex::new(());
+    let _guard = START.lock().unwrap_or_else(|e| e.into_inner());
+    let addr = address()?;
+    if !probe(|| connect(addr))? {
+        adb::start_server()?;
+        if !probe(|| connect(addr))? {
+            return Err("本机 ADB 服务未接受连接".into());
+        }
+    }
+    Ok(())
 }
 impl Tracker {
     pub fn subscribe(self: &Arc<Self>, channel: Channel<Snapshot>) {
@@ -132,10 +164,8 @@ impl Tracker {
         }
     }
     fn session(&self) -> Result<(), String> {
-        if !compatible()? {
-            adb::start_server()?;
-        }
-        let mut s = connect().map_err(|e| e.to_string())?;
+        ensure_server()?;
+        let mut s = connect(address()?).map_err(connection_error)?;
         request(&mut s, "host:track-devices-l")?;
         self.state.lock().unwrap().socket = Some(s.try_clone().map_err(|e| e.to_string())?);
         while !self.stop.load(Ordering::Acquire) {
@@ -152,6 +182,39 @@ impl Tracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn timeout_is_not_absence() {
+        let mut errors = [ErrorKind::TimedOut, ErrorKind::ConnectionRefused].into_iter();
+        assert!(!probe(|| Err(errors.next().unwrap().into())).unwrap());
+        assert_eq!(
+            probe(|| Err(ErrorKind::TimedOut.into())).unwrap_err(),
+            "连接本机 ADB 服务超时"
+        );
+        assert!(probe(|| Err(ErrorKind::PermissionDenied.into())).is_err());
+    }
+
+    #[test]
+    fn reuse_only_compatible_servers() {
+        for version in [b"0029", b"0028"] {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let server = thread::spawn(move || {
+                let (mut s, _) = listener.accept().unwrap();
+                let mut request = [0; 16];
+                s.read_exact(&mut request).unwrap();
+                assert_eq!(&request, b"000chost:version");
+                s.write_all(b"OKAY0004").unwrap();
+                s.write_all(version).unwrap();
+            });
+            let result = probe(|| connect(addr));
+            server.join().unwrap();
+            if version == b"0029" {
+                assert!(result.unwrap());
+            } else {
+                assert!(result.is_err());
+            }
+        }
+    }
     #[test]
     fn snapshots() {
         let mut r = &b"0009a\tdevice\n0000000aa\toffline\n"[..];

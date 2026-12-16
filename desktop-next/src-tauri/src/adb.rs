@@ -306,7 +306,7 @@ pub fn devices() -> Result<Vec<Device>> {
 }
 impl Client {
     fn devices(&self) -> Result<Vec<Device>> {
-        crate::tracker::compatible()?;
+        crate::tracker::ensure_server()?;
         Ok(parse_devices(&self.run("", &["devices", "-l"])?))
     }
 }

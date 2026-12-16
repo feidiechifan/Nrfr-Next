@@ -26,6 +26,9 @@ test("localize statuses while preserving external diagnostics", () => {
   assert.equal(t("安装 {v}","1.2.5"),"Install 1.2.5");
   assert.equal(error("安装失败 · INSTALL_FAILED_TEST"),"Installation failed · INSTALL_FAILED_TEST");
   assert.equal(error("ADB 服务已断开 · 正在重新连接"),"ADB disconnected · Reconnecting");
+  assert.equal(error("连接本机 ADB 服务超时 · 正在重新连接"),"Connection to the local ADB server timed out · Reconnecting");
+  assert.equal(translator("ja").error("本机 ADB 服务未接受连接"),"ローカル ADB サーバーへの接続が拒否されました");
+  assert.equal(translator("zh-TW").error("无法连接本机 ADB 服务"),"無法連線至本機 ADB 服務");
   assert.equal(error("external code 42"),"external code 42");
   assert.equal(translator("ja").t("更新 {v}", "1.2.5"),"1.2.5 に更新");
   assert.equal(translator("zh-TW").t("刷新"),"重新整理");
