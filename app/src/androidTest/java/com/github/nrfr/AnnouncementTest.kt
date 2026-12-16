@@ -32,6 +32,64 @@ class AnnouncementTest {
         assertNull(runCatching { loadAnnouncementImage("file:///not-allowed") }.getOrNull())
     }
 
+    @Test fun automaticSwitchAcrossThemes() {
+        val activity = rule.activity
+        val cache = UpdateCache(activity.getSharedPreferences("switch-themes", 0))
+        cache.automatic = false
+        val updates = rule.runOnIdle { Updates(activity.application, UpdateSession(cache) { error("offline") }) }
+        val themes = listOf(Display.Light, Display.Dark, Display.Black)
+        val languages = listOf(Language.Simplified, Language.Traditional, Language.English, Language.Japanese)
+        val labels = listOf("自动检查更新", "自動檢查更新", "Automatically check for updates", "更新を自動で確認")
+        val index = mutableStateOf(0)
+        rule.setContent {
+            val i = index.value
+            val language = languages[i % 4]
+            val appearance = Appearance(themes[i % 3], Accent.Teal, i % 2 == 0, 0, false, false)
+            LocalizedContent(language) {
+                NrfrTheme(activity, i >= 3, appearance) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalUpdates provides updates) {
+                        SettingsScreen(language, {}, {}, appearance, {}, {}, {})
+                    }
+                }
+            }
+        }
+        repeat(6) { i ->
+            rule.runOnIdle { index.value = i }
+            val toggle = rule.onNodeWithText(labels[i % 4]).performScrollTo().assertIsDisplayed()
+            if (i % 2 == 0) toggle.assertIsOff() else toggle.assertIsOn()
+            toggle.performClick()
+            rule.runOnIdle { assertEquals(i % 2 == 0, cache.automatic) }
+        }
+    }
+
+    @Test fun disabledStartupPreservesBadgeAndManualCheck() {
+        val app = rule.activity.application
+        val prefs = app.getSharedPreferences("automatic-test", 0)
+        prefs.edit().clear().apply()
+        val cache = UpdateCache(prefs)
+        assertTrue(cache.automatic)
+        cache.save(Release("999.0.0", "", "999.0.0"))
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        fun session() = UpdateSession(UpdateCache(prefs)) {
+            calls.incrementAndGet()
+            Release(BuildConfig.VERSION_NAME, "", BuildConfig.VERSION_NAME)
+        }
+        rule.runOnIdle { session().changeAutomatic(false) }
+        val updates = rule.runOnIdle { Updates(app, session()) }
+        rule.runOnIdle {
+            assertFalse(updates.automatic)
+            assertFalse(updates.busy)
+            assertTrue(updates.available)
+            assertEquals(0, calls.get())
+            updates.check(true)
+        }
+        rule.waitUntil(5000) { !updates.busy }
+        assertEquals(1, calls.get())
+        assertFalse(updates.available)
+        rule.runOnIdle { updates.automatic = true }
+        assertTrue(UpdateCache(prefs).automatic)
+    }
+
     @Test fun cachedUpdateDoesNotInterrupt() {
         val activity = rule.activity
         val prefs = activity.getSharedPreferences("announcement-test", 0)

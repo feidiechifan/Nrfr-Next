@@ -73,6 +73,8 @@ const messages = {
   "使用 Shizuku 时，请在手机上选择该模式并允许授权。": ["使用 Shizuku 時，請在手機上選擇該模式並授權。","To use Shizuku, select it on your phone and grant access.","Shizuku を使う場合は端末で Shizuku モードを選び、権限を許可してください。"],
   "无法读取版本信息": ["無法讀取版本資訊","Can’t read version information","バージョン情報を読み取れません"],
   "查看更新": ["查看更新","View update","更新情報"],
+  "自动检查更新": ["自動檢查更新","Automatically check for updates","更新を自動で確認"],
+  "应用启动后自动检查是否有新版本。": ["應用程式啟動後自動檢查是否有新版本。","Check for a new version when the app starts.","アプリの起動時に新しいバージョンがあるか確認します。"],
   "检查更新": ["檢查更新","Check for updates","更新を確認"],
   "发现新版本": ["發現新版本","Update available","新しいバージョンがあります"],
   "桌面助手更新": ["桌面助手更新","Desktop assistant updates","デスクトップ版の更新"],

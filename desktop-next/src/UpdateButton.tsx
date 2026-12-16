@@ -8,6 +8,7 @@ import { newer, updateStore, type Release, type Info } from "./releases";
 export function UpdateButton({locale, onRelease}: {locale: Locale; onRelease:(release:Release)=>void}) {
   const {t,error: translate} = translator(locale);
   const [info, setInfo] = useState<Info>();
+  const [automatic, setAutomatic] = useState(true);
   const [release, setRelease] = useState<Release>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,6 +36,9 @@ export function UpdateButton({locale, onRelease}: {locale: Locale; onRelease:(re
       if (!manual) {
         const saved = store.cached();
         if (saved) apply(saved);
+        const enabled = store.automatic();
+        setAutomatic(enabled);
+        if (!enabled) return;
       }
       const result = await invoke<Release>("desktop_update",{manual});
       store.save(result);
@@ -51,6 +55,14 @@ export function UpdateButton({locale, onRelease}: {locale: Locale; onRelease:(re
       {info && "v" + info[1]} · {available ? t("查看更新") : t("检查更新")}{available && <b>●</b>}
     </button>
     <dialog className="updates" ref={dialog} onClose={()=>setNotes("")}>
+      {info && <label className="auto-update">
+        <span>{t("自动检查更新")}<small>{t("应用启动后自动检查是否有新版本。")}</small></span>
+        <input type="checkbox" role="switch" checked={automatic} onChange={event => {
+          const enabled = event.currentTarget.checked;
+          updateStore(localStorage,info).setAutomatic(enabled);
+          setAutomatic(enabled);
+        }}/>
+      </label>}
       <strong>{available ? t("发现新版本") : t("桌面助手更新")}</strong>
       <p>{t("当前版本")} {info?.[1]}　{t("最新版本")} {busy || error ? "—" : latest || "—"}</p>
       {busy ? <p>{t("正在检查…")}</p> : error ? <p className="error">{translate(error)}</p> : !available && <p>{t("暂无新版本")}</p>}

@@ -47,6 +47,10 @@ private fun fromManifest(m: JSONObject, notes: String): Release? {
 }
 
 internal class UpdateCache(private val prefs: SharedPreferences) {
+    var automatic: Boolean
+        get() = prefs.getBoolean("automatic", true)
+        set(value) { prefs.edit().putBoolean("automatic", value).apply() }
+
     fun load(): Release? = prefs.getString("version", null)?.takeIf { versionKey(it) != null }?.let {
         val project = prefs.getString("project", null) ?: return null
         if (versionKey(project) == null) return null
@@ -61,6 +65,14 @@ internal class UpdateCache(private val prefs: SharedPreferences) {
 internal class UpdateSession(private val cache: UpdateCache, private val fetch: () -> Release) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var started = false
+    var automatic by mutableStateOf(cache.automatic)
+        private set
+
+    fun changeAutomatic(enabled: Boolean) {
+        cache.automatic = enabled
+        automatic = enabled
+    }
+
     var latest by mutableStateOf(cache.load())
         private set
     var busy by mutableStateOf(false)
@@ -71,6 +83,7 @@ internal class UpdateSession(private val cache: UpdateCache, private val fetch: 
     fun check(manual: Boolean) {
         if (busy || (started && !manual)) return
         started = true
+        if (!manual && !automatic) return
         busy = true
         failed = false
         scope.launch {
@@ -108,6 +121,9 @@ class Updates internal constructor(app: Application, private val session: Update
     val repo = repository(app)
     internal val latest get() = session.latest
     val available get() = versionKey(latest?.version.orEmpty())?.let { it > versionKey(BuildConfig.VERSION_NAME)!! } == true
+    var automatic: Boolean
+        get() = session.automatic
+        set(value) = session.changeAutomatic(value)
     val busy get() = session.busy
     val failed get() = session.failed
     var open by mutableStateOf(false)

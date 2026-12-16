@@ -15,6 +15,8 @@ export function updateStore(storage: Storage, info: Info) {
   function get(name: string) { try { return storage.getItem(key + name); } catch { return null; } }
   function set(name: string, value: string) { try { storage.setItem(key + name, value); } catch { /* storage disabled */ } }
   return {
+    automatic: () => get(":automatic") !== "false",
+    setAutomatic: (enabled: boolean) => set(":automatic", String(enabled)),
     cached(): Release | null {
       try {
         const r = JSON.parse(get(":latest") || "null");

@@ -108,6 +108,8 @@
     <string name="updates">ソフトウェア更新</string>
     <string name="new_release">新しいバージョン</string>
     <string name="versions">現在 %1$s　最新 %2$s</string>
+    <string name="auto_updates">更新を自動で確認</string>
+    <string name="auto_updates_hint">アプリの起動時に新しいバージョンがあるか確認します。</string>
     <string name="check_updates">更新を確認</string>
     <string name="update_failed">更新を確認できませんでした。接続を確認して再試行してください。</string>
     <string name="no_update">最新バージョンです</string>

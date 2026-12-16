@@ -108,6 +108,8 @@
     <string name="updates">軟體更新</string>
     <string name="new_release">發現新版本</string>
     <string name="versions">目前版本 %1$s　最新版本 %2$s</string>
+    <string name="auto_updates">自動檢查更新</string>
+    <string name="auto_updates_hint">應用程式啟動後自動檢查是否有新版本。</string>
     <string name="check_updates">檢查更新</string>
     <string name="update_failed">檢查失敗，請檢查網路後重試。</string>
     <string name="no_update">目前已是最新版本</string>

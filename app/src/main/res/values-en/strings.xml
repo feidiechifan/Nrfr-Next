@@ -108,6 +108,8 @@
     <string name="updates">Software update</string>
     <string name="new_release">Update available</string>
     <string name="versions">Current %1$s · Latest %2$s</string>
+    <string name="auto_updates">Automatically check for updates</string>
+    <string name="auto_updates_hint">Check for a new version when the app starts.</string>
     <string name="check_updates">Check for updates</string>
     <string name="update_failed">Could not check for updates. Check your connection and try again.</string>
     <string name="no_update">You’re up to date</string>

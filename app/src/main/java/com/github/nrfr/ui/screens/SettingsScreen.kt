@@ -2,6 +2,7 @@ package com.github.nrfr.ui.screens
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -74,6 +75,16 @@ fun SettingsScreen(language: Language, onLanguage: (Language) -> Unit, onStyle: 
         Spacer(Modifier.height(12.dp))
         val updates = LocalUpdates.current
         Group {
+            Row(Modifier.fillMaxWidth().background(if (miui) colors.surface else colors.surfaceVariant)
+                .toggleable(updates.automatic, role = Role.Switch) { updates.automatic = it }
+                .padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.auto_updates), color = colors.onSurface)
+                    Text(stringResource(R.string.auto_updates_hint), style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant)
+                }
+                Switch(updates.automatic, onCheckedChange = null)
+            }
             Box {
                 Item(stringResource(if (updates.available) R.string.new_release else R.string.check_updates),
                     "v" + com.github.nrfr.BuildConfig.VERSION_NAME, icon = Icons.Default.Refresh) {
