@@ -40,16 +40,38 @@ class AnnouncementTest {
             override fun getSharedPreferences(name: String, mode: Int) = prefs
         }
         val cache = UpdateCache(prefs)
-        cache.start(System.currentTimeMillis())
-        for (version in listOf("999.0.0", BuildConfig.VERSION_NAME)) {
-            cache.save(Release(version, "demo", version))
-            rule.runOnIdle {
-                val updates = Updates(app)
-                assertEquals(version == "999.0.0", updates.available)
-                assertFalse(updates.open)
-                assertFalse(updates.busy)
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        cache.save(Release("999.0.0", "demo", "999.0.0"))
+        val session = UpdateSession(cache) {
+            when (calls.incrementAndGet()) {
+                1 -> error("offline")
+                2 -> Release("999.0.0", "", "999.0.0")
+                else -> Release(BuildConfig.VERSION_NAME, "latest", BuildConfig.VERSION_NAME)
             }
         }
+        val first = rule.runOnIdle { Updates(app,session) }
+        rule.waitUntil(5000) { !first.busy }
+        rule.runOnIdle {
+            assertTrue(first.available)
+            assertFalse(first.open)
+            assertTrue(first.failed)
+            val reopened = Updates(app,session)
+            reopened.check()
+            assertEquals(1,calls.get())
+            assertFalse(reopened.busy)
+            first.check(true)
+            assertTrue(first.open)
+        }
+        rule.waitUntil(5000) { !first.busy }
+        rule.runOnIdle {
+            assertEquals(2,calls.get())
+            assertEquals("demo", cache.load()?.notes)
+            first.check(true)
+        }
+        rule.waitUntil(5000) { !first.busy }
+        assertEquals(3,calls.get())
+        assertFalse(first.available)
+        assertEquals("latest", cache.load()?.notes)
     }
 
     @Test fun live() {
@@ -87,7 +109,7 @@ class AnnouncementTest {
 
     @Test fun preview() {
         assumeTrue(args.getString("preview") == "yes")
-        val real = androidRelease(JSONArray(rule.activity.cacheDir.resolve("releases.json").readText()))!!
+        val real = candidate(JSONArray(rule.activity.cacheDir.resolve("releases.json").readText()).getJSONObject(0))!!
         val themes = listOf(Display.Light, Display.Dark, Display.Black)
         val state = mutableStateOf(0)
         val languages = listOf(Language.Simplified, Language.Traditional, Language.Japanese, Language.English)

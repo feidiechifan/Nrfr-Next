@@ -21,11 +21,6 @@ export function updateStore(storage: Storage, info: Info) {
         return r && valid.test(r.project) && valid.test(r.version) && valid.test(r.android) && Number.isSafeInteger(r.code) && r.code > 0 ? r : null;
       } catch { return null; }
     },
-    save: (r: Release | null) => set(":latest", JSON.stringify(r)),
-    due(now: number) {
-      const elapsed = now - Number(get(":checked"));
-      return elapsed < 0 || elapsed >= 21600000;
-    },
-    start: (now: number) => set(":checked", String(now)),
+    save: (r: Release) => set(":latest", JSON.stringify(r)),
   };
 }

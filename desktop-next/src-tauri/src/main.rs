@@ -23,8 +23,8 @@ fn cancel(token: u64) {
     adb::cancel(token)
 }
 #[tauri::command]
-async fn desktop_update() -> Result<releases::Release, String> {
-    tauri::async_runtime::spawn_blocking(move || releases::latest(&releases::client()?))
+async fn desktop_update(manual: bool) -> Result<releases::Release, String> {
+    tauri::async_runtime::spawn_blocking(move || releases::check(manual))
         .await
         .map_err(|e| e.to_string())?
 }

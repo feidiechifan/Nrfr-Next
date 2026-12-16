@@ -555,7 +555,7 @@ impl Client {
                 let current = self
                     .installed(s, NEXT)?
                     .ok_or("安装状态已变化，请刷新后重试。")?;
-                let release = releases::latest(&releases::client()?)?;
+                let release = releases::phone_release()?;
                 if req.expected != Some(current)
                     || req.target.as_ref() != Some(&release.android)
                     || current >= release.code

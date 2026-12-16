@@ -26,7 +26,7 @@ struct Row {
     body: Option<String>,
     assets: Vec<Asset>,
 }
-#[derive(Deserialize, Debug)]
+#[derive(Clone, Deserialize, Debug)]
 struct Asset {
     id: u64,
     name: String,
@@ -34,7 +34,7 @@ struct Asset {
     digest: Option<String>,
     browser_download_url: String,
 }
-#[derive(Debug, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct Release {
     pub version: String,
     pub project: String,
@@ -44,6 +44,8 @@ pub struct Release {
     asset: Asset,
     #[serde(skip)]
     hash: String,
+    #[serde(skip)]
+    notes: Option<String>,
 }
 
 pub fn key(s: &str) -> Option<[u32; 3]> {
@@ -125,6 +127,13 @@ fn manifest(m: &serde_json::Value, row: Option<Row>) -> Option<Release> {
         "https://github.com/{}/releases/download/v{project}/{name}",
         crate::REPO.trim()
     );
+    // The desktop version cannot have appeared before its own release number.
+    let notes = row
+        .as_ref()
+        .filter(|_| version == project)
+        .and_then(|row| row.body.as_deref())
+        .and_then(|body| body.split_once("<!-- nrfr-manifest "))
+        .map(|(body, _)| body.trim().to_owned());
     let asset = if let Some(row) = row {
         if !row.assets.iter().any(|a| a.name == "release-manifest.json") {
             return None;
@@ -150,6 +159,7 @@ fn manifest(m: &serde_json::Value, row: Option<Row>) -> Option<Release> {
         code,
         asset,
         hash: hash.into(),
+        notes,
     })
 }
 #[cfg(test)]
@@ -200,6 +210,51 @@ fn latest_manifest(c: &Client) -> Result<Release> {
     manifest(&m, None).ok_or(INVALID.into())
 }
 
+// Keep verified metadata (including the APK hash) in Rust. The UI cache only
+// supplies a previous status while offline and cannot authorize a download.
+#[derive(Default)]
+struct Session {
+    attempted: bool,
+    valid: Option<Release>,
+}
+static SESSION: std::sync::Mutex<Session> = std::sync::Mutex::new(Session {
+    attempted: false,
+    valid: None,
+});
+
+impl Session {
+    fn check(&mut self, manual: bool, fetch: impl FnOnce() -> Result<Release>) -> Result<Release> {
+        if !manual && self.attempted {
+            return self.valid.clone().ok_or_else(|| NETWORK.to_owned());
+        }
+        self.attempted = true;
+        let mut release = fetch()?;
+        if release.notes.is_none() {
+            release.notes = self
+                .valid
+                .as_ref()
+                .filter(|r| r.project == release.project && r.version == release.version)
+                .and_then(|r| r.notes.clone());
+        }
+        self.valid = Some(release.clone());
+        Ok(release)
+    }
+}
+
+pub fn check(manual: bool) -> Result<Release> {
+    SESSION
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .check(manual, || latest(&client()?))
+}
+
+pub fn phone_release() -> Result<Release> {
+    let mut session = SESSION.lock().unwrap_or_else(|e| e.into_inner());
+    // Explicit update after a failed cold check may retry the network.
+    let retry = session.valid.is_none();
+    session.check(retry, || latest(&client()?))
+}
+
 pub fn latest(c: &Client) -> Result<Release> {
     let url = format!(
         "https://api.github.com/repos/{}/releases/latest",
@@ -233,6 +288,20 @@ fn publication(row: Row, version: &str) -> Option<(String, String)> {
 
 pub fn notes(c: &Client, version: &str) -> Result<String> {
     key(version).ok_or(INVALID)?;
+    if let Some(body) = SESSION
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .valid
+        .as_ref()
+        .filter(|r| r.version == version)
+        .and_then(|r| r.notes.clone())
+    {
+        return if body.is_empty() {
+            Err("暂无版本公告".into())
+        } else {
+            Ok(body)
+        };
+    }
     let mut first = None;
     for page in 1.. {
         let url = format!(
@@ -498,7 +567,30 @@ mod tests {
             item.published_at = Some("2026-12-17T00:00:00Z".into());
             item
         };
-        let current = candidate(repack()).unwrap();
+        let mut session = Session::default();
+        let first = candidate(row("2.0.1", false, false)).unwrap();
+        assert!(first.notes.is_some());
+        session.check(false, || Ok(first)).unwrap();
+        session
+            .check(false, || panic!("duplicate automatic request"))
+            .unwrap();
+        assert!(session.check(true, || Err(NETWORK.into())).is_err());
+        assert_eq!(
+            session
+                .check(false, || panic!("lost cache"))
+                .unwrap()
+                .project,
+            "2.0.1"
+        );
+        let current = session
+            .check(true, || Ok(candidate(repack()).unwrap()))
+            .unwrap();
+        assert!(current.notes.is_none());
+        let mut offline = Session::default();
+        assert!(offline.check(false, || Err(NETWORK.into())).is_err());
+        assert!(offline
+            .check(false, || panic!("retried automatic request"))
+            .is_err());
         assert_eq!(current.version, "2.0.1");
         assert_eq!(current.project, "2.0.2");
         let mut original = row("2.0.1", false, false);

@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.SharedPreferences
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
 import org.json.*
 import java.net.URL
@@ -21,71 +20,67 @@ internal fun versionKey(value: String): Version? = stable.matchEntire(value)?.de
 internal data class Release(val version: String, val notes: String, val project: String)
 
 // The generator mirrors the manifest in the release body for a single API request.
-private fun candidate(row: JSONObject): Release? {
+internal fun candidate(row: JSONObject): Release? {
     if (row.opt("draft") != false || row.opt("prerelease") != false) return null
     val body = row.getString("body")
     val marker = "<!-- nrfr-manifest "
     val m = JSONObject(body.substringAfter(marker, "").substringBefore(" -->", ""))
+    val result = fromManifest(m, body.substringBefore(marker).trim()) ?: return null
+    if (row.optString("tag_name") != "v"+result.project) return null
+    val assets = row.getJSONArray("assets")
+    val names = (0 until assets.length()).map { assets.getJSONObject(it).getString("name") }
+    if ("release-manifest.json" !in names || "Nrfr-Next-Android-${result.version}.apk" !in names) return null
+    return result
+}
+
+private fun fromManifest(m: JSONObject, notes: String): Release? {
     val project = m.getString("release")
     val android = m.getString("android")
     val desktop = versionKey(m.getString("desktop")) ?: return null
-    if (row.optString("tag_name") != "v$project" || m.opt("bundledAndroid") != android ||
+    if (m.opt("bundledAndroid") != android ||
         (m.opt("versionCode") as? Int ?: 0) <= 0 ||
         maxOf(versionKey(android) ?: return null, desktop) > (versionKey(project) ?: return null)) return null
     val name = "Nrfr-Next-Android-$android.apk"
     val hash = m.getJSONObject("files").getString(name)
     if (!Regex("[a-f0-9]{64}").matches(hash)) return null
-    val assets = row.getJSONArray("assets")
-    val names = (0 until assets.length()).map { assets.getJSONObject(it).getString("name") }
-    if ("release-manifest.json" !in names || name !in names) return null
-    return Release(android, body.substringBefore(marker).trim(), project)
+    return Release(android, notes, project)
 }
 
-internal fun androidRelease(rows: JSONArray): Release? = (0 until rows.length()).mapNotNull { index ->
-    try { candidate(rows.getJSONObject(index)) } catch (_: JSONException) { null }
-}.maxByOrNull { versionKey(it.project)!! }
-
 internal class UpdateCache(private val prefs: SharedPreferences) {
-    fun due(now: Long) = now - prefs.getLong("checked", 0) !in 0L until 21_600_000L
-    fun start(now: Long) = prefs.edit().putLong("checked", now).apply()
     fun load(): Release? = prefs.getString("version", null)?.takeIf { versionKey(it) != null }?.let {
         val project = prefs.getString("project", null) ?: return null
         if (versionKey(project) == null) return null
         Release(it, prefs.getString("notes", "").orEmpty(), project)
     }
-    fun save(release: Release?) = prefs.edit().putString("project", release?.project).putString("version", release?.version)
-        .putString("notes", release?.notes).apply()
+    fun save(release: Release) = prefs.edit().putString("project", release.project).putString("version", release.version)
+        .putString("notes", release.notes).apply()
 
 }
 
-class Updates(app: Application) : AndroidViewModel(app) {
-    val repo = app.resources.openRawResource(R.raw.repository).bufferedReader().use { it.readText().trim() }
-    private val cache = UpdateCache(app.getSharedPreferences("updates.$repo".replace("/", "_"), 0))
-    internal var latest by mutableStateOf(cache.load())
+// Shared for the lifetime of the UI process. Only dialog visibility belongs to the Activity.
+internal class UpdateSession(private val cache: UpdateCache, private val fetch: () -> Release) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var started = false
+    var latest by mutableStateOf(cache.load())
         private set
-    val available get() = versionKey(latest?.version.orEmpty())?.let { it > versionKey(BuildConfig.VERSION_NAME)!! } == true
-    var open by mutableStateOf(false)
     var busy by mutableStateOf(false)
         private set
     var failed by mutableStateOf(false)
         private set
 
-    init {
-        if (cache.due(System.currentTimeMillis())) check()
-    }
-
-    fun check(manual: Boolean = false) {
-        if (manual) open = true
-        if (busy) return
+    fun check(manual: Boolean) {
+        if (busy || (started && !manual)) return
+        started = true
         busy = true
         failed = false
-        cache.start(System.currentTimeMillis())
-        viewModelScope.launch {
+        scope.launch {
             try {
-                latest = withContext(Dispatchers.IO) {
-                    fetchRelease(repo)
-                }
-                cache.save(latest)
+                val result = withContext(Dispatchers.IO) { fetch() }
+                val previous = latest
+                val valid = if (result.notes.isEmpty() && previous?.project == result.project &&
+                    previous.version == result.version) result.copy(notes = previous.notes) else result
+                cache.save(valid)
+                latest = valid
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -97,17 +92,61 @@ class Updates(app: Application) : AndroidViewModel(app) {
     }
 }
 
-internal fun fetchRelease(repo: String): Release {
-    val conn = URL("https://api.github.com/repos/$repo/releases?per_page=100")
-        .openConnection() as HttpsURLConnection
-    try {
-        conn.connectTimeout = 7000
-        conn.readTimeout = 10000
-        conn.instanceFollowRedirects = false
-        conn.setRequestProperty("User-Agent", "Nrfr-Next-Android")
-        require(conn.responseCode == 200) { "GitHub HTTP ${conn.responseCode}" }
-        return conn.inputStream.bufferedReader().use { requireNotNull(androidRelease(JSONArray(it.readText()))) }
-    } finally {
-        conn.disconnect()
+class Updates internal constructor(app: Application, private val session: UpdateSession) : AndroidViewModel(app) {
+    companion object {
+        private fun repository(app: Application) =
+            app.resources.openRawResource(R.raw.repository).bufferedReader().use { it.readText().trim() }
+        private var shared: UpdateSession? = null
+        private fun processSession(app: Application): UpdateSession {
+            val repo = repository(app)
+            return shared ?: UpdateSession(UpdateCache(app.getSharedPreferences("updates.$repo".replace("/", "_"), 0))) {
+                fetchRelease(repo)
+            }.also { shared = it }
+        }
     }
+    constructor(app: Application) : this(app, processSession(app))
+    val repo = repository(app)
+    internal val latest get() = session.latest
+    val available get() = versionKey(latest?.version.orEmpty())?.let { it > versionKey(BuildConfig.VERSION_NAME)!! } == true
+    val busy get() = session.busy
+    val failed get() = session.failed
+    var open by mutableStateOf(false)
+    init { check() }
+
+    fun check(manual: Boolean = false) {
+        if (manual) open = true
+        session.check(manual)
+    }
+}
+
+internal fun fetchRelease(repo: String, request: (String) -> Pair<Int,String> = ::github): Release {
+    val (status, body) = request("https://api.github.com/repos/$repo/releases/latest")
+    if (status == 403 || status == 429) {
+        val (code, raw) = request("https://github.com/$repo/releases/latest/download/release-manifest.json")
+        require(code == 200)
+        return requireNotNull(fromManifest(JSONObject(raw), ""))
+    }
+    require(status == 200)
+    return requireNotNull(candidate(JSONObject(body)))
+}
+
+private fun github(source: String): Pair<Int,String> {
+    var url = URL(source)
+    repeat(5) {
+        require(url.protocol == "https" && url.userInfo == null && url.port in listOf(-1,443) &&
+            url.host in setOf("api.github.com","github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"))
+        val conn = url.openConnection() as HttpsURLConnection
+        try {
+            conn.connectTimeout = 7000
+            conn.readTimeout = 10000
+            conn.instanceFollowRedirects = false
+            conn.setRequestProperty("User-Agent", "Nrfr-Next-Android")
+            when (val code = conn.responseCode) {
+                301, 302, 303, 307, 308 -> url = URL(url, requireNotNull(conn.getHeaderField("Location")))
+                200 -> return code to conn.inputStream.bufferedReader().use { it.readText() }
+                else -> return code to ""
+            }
+        } finally { conn.disconnect() }
+    }
+    error("Too many redirects")
 }

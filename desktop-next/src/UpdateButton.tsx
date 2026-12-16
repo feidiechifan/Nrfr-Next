@@ -35,11 +35,9 @@ export function UpdateButton({locale, onRelease}: {locale: Locale; onRelease:(re
       if (!manual) {
         const saved = store.cached();
         if (saved) apply(saved);
-        if (saved && !store.due(Date.now())) return;
       }
-      const result = await invoke<Release>("desktop_update");
+      const result = await invoke<Release>("desktop_update",{manual});
       store.save(result);
-      store.start(Date.now());
       apply(result);
       if (dialog.current?.open && newer(result.version,target[1])) setNotes(result.version);
     } catch (e) { setError(String(e)); }
@@ -47,9 +45,6 @@ export function UpdateButton({locale, onRelease}: {locale: Locale; onRelease:(re
   }
   useEffect(() => {
     void check(false);
-    const refresh = () => { if (!dialog.current?.open) void check(false); };
-    const timer = setInterval(refresh, 21600000);
-    return () => clearInterval(timer);
   }, []);
   return <>
     <button className="version" onClick={() => check(true)}>

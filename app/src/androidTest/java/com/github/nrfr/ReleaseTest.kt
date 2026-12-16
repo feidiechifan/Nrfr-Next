@@ -16,25 +16,35 @@ class ReleaseTest {
                 .put("assets",JSONArray().put(JSONObject().put("name",name))
                     .put(JSONObject().put("name","release-manifest.json")))
         }
-        val rows = JSONArray().put(row("2.0.1","2.0.0")).put(row("1.9.9")).put(row("8.0.0").put("draft",true))
-            .put(row("7.0.0").put("prerelease",true)).put(row("6.0.0").put("assets",JSONArray()))
-            .put(row("5.0.0").put("body","<!-- nrfr-manifest bad -->")).put(row("4.0.0-beta"))
-        val result = androidRelease(rows)!!
-        assertEquals(Release("2.0.0","notes","2.0.1"),result)
-        assertFalse(versionKey(result.version)!! > versionKey("2.0.0")!!)
-        assertEquals("2.10.0", androidRelease(rows.put(row("2.10.0")).put(row("2.9.0")))!!.version)
-        assertEquals("2.0.2", androidRelease(JSONArray().put(row("2.0.2", desktop = "2.0.1")))!!.version)
-        assertNull(androidRelease(JSONArray()))
+        val latest = row("2.0.2", desktop = "2.0.1")
+        val result = fetchRelease("owner/project") {
+            assertEquals("https://api.github.com/repos/owner/project/releases/latest", it)
+            200 to latest.toString()
+        }
+        assertEquals(Release("2.0.2","notes","2.0.2"),result)
+        assertEquals("2.0.0", candidate(row("2.0.1","2.0.0"))!!.version)
+        for (bad in listOf(row("8.0.0").put("draft",true), row("7.0.0").put("prerelease",true),
+            row("6.0.0").put("assets",JSONArray()), row("4.0.0-beta"))) assertNull(candidate(bad))
+        for (status in listOf(403,429)) {
+            val calls = mutableListOf<String>()
+            val fallback = fetchRelease("owner/project") {
+                calls.add(it)
+                if (calls.size == 1) status to ""
+                else 200 to latest.getString("body").substringAfter("<!-- nrfr-manifest ").substringBefore(" -->")
+            }
+            assertEquals(result.copy(notes=""),fallback)
+            assertEquals(listOf("https://api.github.com/repos/owner/project/releases/latest",
+                "https://github.com/owner/project/releases/latest/download/release-manifest.json"),calls)
+        }
+        assertTrue(runCatching { fetchRelease("owner/project") { 403 to "{}" } }.isFailure)
+        assertTrue(runCatching { fetchRelease("owner/project") { 500 to "" } }.isFailure)
         val prefs = InstrumentationRegistry.getInstrumentation().context.getSharedPreferences("mock",0)
         prefs.edit().clear().commit()
         UpdateCache(prefs).apply {
             save(result)
-            start(50000000)
         }
         UpdateCache(prefs).apply {
             assertEquals(result,load())
-            assertFalse(due(50000001))
-            assertTrue(due(71600000))
         }
     }
 }
