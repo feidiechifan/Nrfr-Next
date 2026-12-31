@@ -41,7 +41,7 @@ My goal is to keep the app simple while giving you more control over how it look
 - **Favorites** — Save country or region and carrier combinations, pin or reorder them, and apply one with a tap.
 - **Four languages** — Follow your system language or choose Simplified Chinese, Traditional Chinese, English or Japanese.
 - **New desktop assistant** — Built with Rust, Tauri 2 and React, it detects devices, installs apps and starts Shizuku.
-- **Update checks** — Both apps check the shared release manifest in the background and show a red dot when an update is available. Read localized release notes for each app or use the assistant to update Nrfr Next on your phone.
+- **Update checks** — The Android app and desktop assistant each check GitHub Releases for their own updates. By default, each checks once per cold start and shows only a red dot when an update is available. You can turn off automatic checks, check manually and read release notes in multiple languages. The assistant can also update Nrfr Next directly on your phone.
 
 ## Screenshots
 
@@ -108,11 +108,11 @@ Here’s where your help would make the biggest difference:
 - Compatibility reports across phone manufacturers and OS versions.
 - Firsthand feedback on the desktop assistant for Linux and macOS.
 
-If you have a device to test, results to share or a concrete solution, please open an [issue](https://github.com/feidiechifan/Nrfr-Next/issues). For ideas you haven’t tried yet or technical questions you’d like to explore together, join us in [Discussions](https://github.com/feidiechifan/Nrfr-Next/discussions).
+If you have a device to test, results to share or a concrete solution, please open an [issue](https://github.com/feidiechifan/Nrfr-Next/issues). Code contributions are welcome via [pull requests](https://github.com/feidiechifan/Nrfr-Next/pulls). For ideas you haven’t tried yet or technical questions you’d like to explore together, join us in [Discussions](https://github.com/feidiechifan/Nrfr-Next/discussions).
 
 [Discussions](https://github.com/feidiechifan/Nrfr-Next/discussions) is also a place to chat, share tips, suggest features and post Nefi fan art.
 
-I’m not accepting external pull requests at the moment. Technical suggestions, code snippets and solutions are welcome. If I use your contribution, I’ll ask your permission before adding your name to the acknowledgements.
+If I use your contribution, I’ll ask your permission before adding your name to the acknowledgements.
 
 Thank you to everyone who helps make Nrfr Next better.
 

@@ -39,7 +39,7 @@ Nrfr Next 是基于 [Nrfr](https://github.com/Ackites/Nrfr) 二次开发的 Andr
 - **常用配置**　收藏常用的国家或地区与运营商组合，支持置顶、排序和一键应用。
 - **多语言支持**　支持简体中文、繁體中文、English、日本語，可跟随系统或手动切换。
 - **全新桌面助手**　基于 Rust、Tauri 2 和 React 开发，支持设备检测、应用安装及 Shizuku 激活。
-- **版本更新检测**　两端自动检查统一发行清单，仅用红点提示。两端均可按语言查看各自的公告，桌面助手可按需下载并更新手机上的 Nrfr Next。
+- **版本更新检测**　Android 应用与桌面助手通过 GitHub Releases 独立检查各自的版本更新，默认每次冷启动时自动检查一次，仅用红点提示。支持关闭自动检查、手动检查及多语言更新公告，桌面助手还可直接更新手机上的 Nrfr Next。
 
 ## 界面展示
 
@@ -106,11 +106,11 @@ Nrfr Next 是一个由个人维护的开源项目。受限于开发设备及测�
 - 不同手机厂商及系统版本的兼容性反馈。
 - Linux 和 macOS 桌面助手的实际使用反馈。
 
-如果你拥有相关设备、测试结果或技术解决方案，欢迎通过 [Issues](https://github.com/feidiechifan/Nrfr-Next/issues) 提供反馈。如果你有尚未验证的想法，或者希望交流相关技术，也欢迎在 [Discussions](https://github.com/feidiechifan/Nrfr-Next/discussions) 中参与讨论。
+如果你拥有相关设备、测试结果或技术解决方案，欢迎通过 [Issues](https://github.com/feidiechifan/Nrfr-Next/issues) 提供反馈，也欢迎通过 [Pull Requests](https://github.com/feidiechifan/Nrfr-Next/pulls) 贡献代码。如果你有尚未验证的想法，或者希望交流相关技术，也欢迎在 [Discussions](https://github.com/feidiechifan/Nrfr-Next/discussions) 中参与讨论。
 
 [Discussions](https://github.com/feidiechifan/Nrfr-Next/discussions) 同样欢迎日常交流、使用心得、功能构想以及 Nefi 的二次创作。
 
-本项目暂不接受外部 Pull Requests，但欢迎提供技术思路、代码片段及解决方案。对于被项目采纳的有效贡献，我们将在征得贡献者同意后，将其列入项目致谢名单。
+对于被项目采纳的有效贡献，我们将在征得贡献者同意后，将其列入项目致谢名单。
 
 感谢每一位愿意帮助 Nrfr Next 变得更好的人。
 
